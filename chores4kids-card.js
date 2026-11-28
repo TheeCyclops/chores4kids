@@ -1784,7 +1784,7 @@ class Chores4KidsDevCard extends LitElement {
 		const children = this._store.children;
 		const admin = this._mode === 'admin' && this.hass?.user?.is_admin;
 		const person = this._mode === 'kid' ? this._findChildSensor()?.attributes?.child_id : (this._wfPerson || children[0]?.id);
-		const name = id => children.find(c => c.id === id)?.name || 'Anyone';
+		const name = id => children.find(c => c.id === id)?.name || (id ? 'Unavailable person' : 'Anyone');
 		const tab = this._wfTab || 'Today';
 		const tabs = admin ? ['Today', 'Library', 'Routines', 'Approvals', 'Rewards', 'Archive'] : ['Today', 'Routines', 'Rewards'];
 		const runs = Object.values(w.runs).filter(r => !r.closed && r.child_id === person);
@@ -1801,8 +1801,8 @@ class Chores4KidsDevCard extends LitElement {
 			${tab === 'Today' || tab === 'Routines' ? html`<h3>Personal routines</h3>${runs.map(r=>html`<section class="section"><h4>${r.title}</h4><p>Finish by ${new Date(r.finish_at).toLocaleTimeString()} · ${Object.keys(r.checked).length}/${r.steps.length} steps · Bonus ${r.bonus} points (${r.bonus_status.replaceAll('_',' ')})</p>
 				${r.steps.map(s=>html`<p><button class="btn-ghost" ?disabled=${this._wfBusy || !!r.checked[s.id]} @click=${()=>this._workflowAction('check_step',{run_id:r.id,step_id:s.id})}>${r.checked[s.id] ? 'Done' : 'Check off'}</button> ${s.title} · ${s.points} points</p>`)}</section>`)}` : ''}
 			${tab === 'Library' && admin ? html`<h3>Chore library</h3><button @click=${()=>{this._wfEdit={};this.requestUpdate();}}>Add chore</button><p>Editing a library chore changes future occurrences only.</p>
-				${Object.values(w.definitions).map(d=>html`<p>${d.title} · ${d.points} points · ${d.enabled?'Active':'Paused'} <button @click=${()=>{this._wfEdit=structuredClone(d);this.requestUpdate();}}>Edit future schedule</button></p>`)}
-				${this._wfEdit ? this._renderWorkflowChoreEditor(this._wfEdit, children) : ''}` : ''}
+				${Object.values(w.definitions).map(d=>html`<p>${d.title} · ${d.points} points · ${(d.assignees || (d.assignee ? [d.assignee] : [])).map(name).join(', ') || 'Anyone'} · ${d.enabled?'Active':'Paused'} <button @click=${()=>{this._wfEdit=structuredClone(d);this.requestUpdate();}}>Edit future schedule</button></p>`)}
+				${this._wfEdit ? this._renderWorkflowChoreEditor(this._wfEdit, children, !!w.capabilities?.multi_assignee_chores || this._wfEdit.assignees?.length > 1) : ''}` : ''}
 			${tab === 'Routines' && admin ? html`<h3>Routine library</h3><button @click=${()=>{this._wfRoutine={title:'',people:[],weekdays:[0,1,2,3,4],start_time:'06:30',finish_time:'07:40',bonus:5,steps:[]};this.requestUpdate();}}>Add routine</button>
 				${Object.values(w.routines).map(r=>html`<p>${r.title} <button @click=${()=>{this._wfRoutine=structuredClone(r);this.requestUpdate();}}>Edit routine</button></p>`)}
 				${this._wfRoutine ? this._renderWorkflowRoutineEditor(this._wfRoutine, children) : ''}` : ''}
@@ -1816,15 +1816,18 @@ class Chores4KidsDevCard extends LitElement {
 		</div></ha-card>`;
 	}
 
-	_renderWorkflowChoreEditor(d, children){
+	_renderWorkflowChoreEditor(d, children, multi){
 		const s=d.schedule||{};
+		const owners=d.assignees || (d.assignee ? [d.assignee] : []);
 		return html`<form class="section" @submit=${async e=>{e.preventDefault();const f=new FormData(e.target);const result=await this._workflowAction('save_chore',{
-			...(d.id?{id:d.id,revision:d.revision}:{}),title:f.get('title'),description:f.get('description'),points:Number(f.get('points')),assignee:f.get('assignee')||null,
+			...(d.id?{id:d.id,revision:d.revision}:{}),title:f.get('title'),description:f.get('description'),points:Number(f.get('points')),...(multi?{assignees:f.getAll('assignee')}:{assignee:f.get('assignee')||null}),
 			enabled:f.get('enabled')==='on',categories:d.categories||[],schedule:{anchor:f.get('anchor'),due_time:f.get('due_time'),basis:f.get('basis'),unit:f.get('unit'),every:Number(f.get('every')),lead_days:Number(f.get('lead_days')),once:f.get('once')==='on',weekdays:f.getAll('weekday').map(Number)}});if(result){this._wfEdit=null;this.requestUpdate();}}}>
 			<label>Name <input name="title" required maxlength="1000" .value=${d.title||''}></label>
 			<label>Instructions <textarea name="description" .value=${d.description||''}></textarea></label>
 			<label>Points <input name="points" type="number" min="0" max="100000" required .value=${String(d.points??1)}></label>
-			<label>Usual owner <select name="assignee"><option value="" ?selected=${!d.assignee}>Anyone</option>${children.map(c=>html`<option value=${c.id} ?selected=${c.id===d.assignee}>${c.name}</option>`)}</select></label>
+			${multi ? html`<p>Assign to each selected person independently. Select nobody for one shared Anyone chore.</p>
+				${children.map(c=>html`<label><input name="assignee" type="checkbox" value=${c.id} ?checked=${owners.includes(c.id)}>${c.name}</label>`)}
+				${owners.filter(id=>!children.some(c=>c.id===id)).map(id=>html`<input type="hidden" name="assignee" value=${id}><p>Unavailable assigned person retained.</p>`)}` : html`<label>Usual owner <select name="assignee"><option value="" ?selected=${!d.assignee}>Anyone</option>${children.map(c=>html`<option value=${c.id} ?selected=${c.id===d.assignee}>${c.name}</option>`)}</select></label>`}
 			<label>First due date <input name="anchor" type="date" required .value=${s.anchor||''}></label><label>Due time <input name="due_time" type="time" required .value=${s.due_time||'18:00'}></label>
 			<label>Open this many days early <input name="lead_days" type="number" min="0" max="3650" .value=${String(s.lead_days||0)}></label>
 			<label>Repeat based on <select name="basis"><option value="calendar" ?selected=${s.basis!=='completion'}>Calendar schedule</option><option value="completion" ?selected=${s.basis==='completion'}>Last completion</option></select></label>

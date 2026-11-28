@@ -4,6 +4,18 @@ Updated 2026-11-28. Published release is `v0.1.15` at `970a8b6`, including audit
 
 ## Current state
 
+- 2026-11-28 multi-person assignment release preparation: one definition accepts
+  `assignees`, with independent per-person recurrence cursors and stable job
+  assignment keys. Existing Anyone/single-person jobs and all balances/history
+  are preserved. Shared routines retain independent per-person progress and
+  bonus review. Native card assignment controls support multiple people.
+  All 86 backend tests, actual-card desktop/narrow Chrome checks, syntax, service
+  YAML, card-copy parity, Markdown and whitespace checks pass. Companion
+  MagicMirror `6fc1cfbd` passed 279 tests and portrait/mobile browser checks,
+  including the rejected-chore stale-history correction. User authorized
+  publication of [v0.1.16](releases/v0.1.16.md) after testing and will update HA
+  through Marketplace; no live data, installation or restart was performed.
+
 - 2026-11-28 release task: published [v0.1.15](https://github.com/TheeCyclops/chores4kids/releases/tag/v0.1.15)
   at `970a8b6`, from the audited undo/named-parent backend at `8cb19fd`.
   See [release notes](releases/v0.1.15.md). All 68 backend tests pass; downloaded

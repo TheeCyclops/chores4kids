@@ -47,8 +47,9 @@ actual entity ID; do not assume an HA-generated slug. Its attributes include
 `eligible`, and `archived_task_count`. Private activation snapshots, request
 receipts and award ledger are excluded. Point and shop sensor IDs stay unchanged.
 Snapshots now include `capabilities: {undo_chore_approval: true,
-parent_attribution: true}`. Consumers must check these flags (missing means
-unsupported) before showing Undo or sending named-parent review payloads.
+parent_attribution: true, multi_assignee_chores: true}`. Consumers must check these
+flags (missing means unsupported) before showing Undo, sending named-parent review
+payloads, or offering multi-person chore assignment.
 
 Use `chores4kids.workflow_action` with `action` and `payload`. Every payload needs
 a unique `request_id`; reuse it for a retry of the identical operation. Responses
@@ -57,7 +58,7 @@ conflict. State and award-key checks also stop duplicate awards with new IDs.
 
 | Action | Required payload beyond request_id |
 | --- | --- |
-| `save_chore` | `title`, `schedule`; optional `id` + current `revision` for edits, `description`, `points`, `assignee` (person ID or null), `categories` (ID list), `enabled` |
+| `save_chore` | `title`, `schedule`; optional `id` + current `revision` for edits, `description`, `points`, `assignees` (person ID array), legacy `assignee` (person ID or null), `categories` (ID list), `enabled` |
 | `edit_occurrence` | `id`, current `revision`; optional `assignee`, offset-aware ISO `due` |
 | `submit_chore` | `id` (occurrence), `child_id` (actual completer) |
 | `review_chore` | `id`, `decision`: `approve` or `reject`; optional `parent_id`: `dad` or `mom` |
@@ -87,7 +88,64 @@ HA context supplies `actor_id`, overriding any caller value, independently of
 named parent attribution. MagicMirror must authorize the named parent's session
 server-side and require named identity itself; HA validates the caller's current
 admin rights even on retries. Native HA admin card reviews continue working
-without card changes. Capability flags remain unchanged.
+without review-card changes.
+
+### Multiple assignees and recurrence streams
+
+One library definition can serve any number of people, for any chore title.
+`assignees: []` means one shared Anyone job, `[id]` means one personal job, and
+multiple IDs mean a separate ordinary occurrence per selected person. IDs must be
+nonempty, exact existing person IDs; invalid arrays, duplicate IDs and nonexistent
+people reject atomically. Each occurrence still has one `assignee` and one
+`original_assignee`; submissions, approvals, points and undo remain independent.
+Overdue takeover and mandatory parent approval are unchanged.
+
+Definitions retain legacy `assignee`: the ID for a singleton, otherwise `null`.
+When both fields are supplied, `assignee` must exactly match that projection or
+the backend returns `conflicting_assignees`. Legacy-only creation/singleton edits
+still accept an ID or `null` (omission means Anyone). On an existing multi-person
+definition, omitted/null legacy `assignee` preserves all selected people; a
+legacy-only singleton write returns `multi_assignee_requires_assignees`. Changing
+that selection requires an explicit `assignees` array. This prevents older clients
+from silently converting a multi-person definition into a shared or singleton job.
+
+Each occurrence has a stable `assignment_key`: `child:<original_assignee>` or
+`anyone` for originally unassigned jobs. It does not change with occurrence-only
+reassignment or overdue takeover. Keys are scoped to a definition, not global
+occurrence identifiers. Definitions expose server-managed `assignment_cursors`,
+mapping each assignment key to its next ISO due date or `null` when exhausted.
+Removed members' cursor keys are retained. Legacy `next_due` is the earliest
+non-null cursor among currently selected assignments, or `null`; clients must not
+use that summary to generate occurrences. For example:
+
+```json
+{
+  "assignees": ["kaia-id", "xander-id"],
+  "assignee": null,
+  "assignment_cursors": {
+    "child:kaia-id": "2026-11-23",
+    "child:xander-id": "2026-11-24"
+  },
+  "next_due": "2026-11-23"
+}
+```
+
+An open/pending job blocks only its own assignment stream. Approval advances only
+that key; undo/reapproval never rewind it or touch a sibling's cursor. Membership
+edits preserve existing jobs, approvals, history, ledgers, balances and rewards.
+Removed assignments stop generating jobs, but existing jobs remain reviewable.
+Unchanged schedules retain existing cursors (including when a member is readded);
+new keys begin on the first eligible date on/after today. Schedule changes rebase
+all cursor keys to the first eligible date after today, preserving existing jobs.
+Old single-assignee definitions lazily acquire their cursor/array fields, and old
+occurrences derive their keys from original ownership, not a reassigned owner.
+Tick/restart reuse existing open/pending jobs without creating duplicates.
+
+`save_chore` returns the full saved definition under `result`, including
+`assignees`, legacy `assignee`, `assignment_cursors`, `next_due` and `revision`.
+Cursors are authoritative server output, not caller-editable state. The sensor
+normalizes legacy records on its copy without writing storage; successful writes
+persist lazy upgrades inside the existing lock/save/rollback boundary.
 
 Schedule example:
 
@@ -113,8 +171,9 @@ All times use HA's timezone, with spring-gap times advanced and ambiguous autumn
 times using the first occurrence. Month-end intervals preserve the anchor day,
 clamped when necessary; quarterly is three calendar months.
 
-An overdue or awaiting-approval occurrence blocks all further copies of its
-schedule. Approved calendar jobs advance from the occurrence's due day, keeping
+An overdue or awaiting-approval occurrence blocks further copies of its assignment
+stream, not siblings sharing the same library definition. Approved calendar jobs
+advance from the occurrence's due day, keeping
 today if eligible and skipping only dates earlier than today. A
 completion-based interval uses the submission date, not the approval date; if
 approval misses several intervals, dates earlier than today are skipped while
@@ -191,6 +250,8 @@ definitions for library chores intended only as routine steps.
 
 Each assigned person receives a separate scheduled run with a snapshot of ordered
 steps, points and bonus. Checking a step immediately credits that person once.
+The same routine definition's `people` array already supports multiple people;
+checked steps, pending/approved bonuses and next-day runs are isolated per person.
 The ledger retains previous/new balance, amount, award kind and timestamp. No
 ordinary uncheck or automatic deduction exists. Parent corrections use
 `adjust_points`, recording the reason and exact before/after balances.
@@ -206,7 +267,10 @@ affect future runs, leaving existing runs and pending bonus reviews intact.
 
 ## Compatibility and validation
 
-Root and bundled card sources must remain identical. The active-workflow branch
+Root and bundled card sources must remain identical. The native chore editor uses
+capability-gated per-person checkboxes (no selections means Anyone), retaining
+multi-person assignments even when an assigned person's sensor is unavailable.
+Older backends retain the single-owner editor. The active-workflow branch
 provides Today, library/schedule forms, ordered routine editors, approvals, rewards,
 and a read-only archive. Existing card behavior remains when inactive. Existing
 reward creation/editing and purchase services are retained; new workflow writes
@@ -218,6 +282,16 @@ installed integration. `node tests/browser_workflow.cjs` exercises the actual
 bundled card in Chrome with synthetic state. It uses the sibling MagicMirror's
 existing Playwright installation (or `PLAYWRIGHT_MODULE`) and the card's existing
 Lit CDN import. Screenshots are temporary. No household service calls occur.
+
+Multi-assignment local validation (2026-11-28): all 86 backend tests pass, including
+per-person recurrence, isolated approval/rejection/undo, membership/schedule edits,
+legacy lazy upgrades, retries/restart, failed-save rollback and shared routine
+steps/bonuses/new-day isolation. Native-card synthetic Chrome checks pass at
+1080x1500 and 390x844 for multi-person edit/retry, singleton/Anyone selection,
+missing-person preservation and existing routine/reward flows, without page or
+console errors. Browser plugin/skill unavailable; existing Playwright used.
+Python/JS syntax, service YAML, identical card copies, Markdown and whitespace
+checks pass. This does not establish installed HA or MagicMirror acceptance.
 
 Release, HACS installation, backup capture and explicit activation are separate
 operations. Before activation update the MagicMirror bridge/UI to consume the new

@@ -205,6 +205,41 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(fresh.children[0].points, 86)
         self.assertEqual(len(fresh.workflow.data['ledger']), 3)
 
+    async def test_multi_assignment_service_response_and_cursors_survive_reload(self):
+        self.store.children.append(storage.Child('k', 'Kaia', points=50))
+        self.store.workflow.data['active'] = True
+        now = datetime(2026, 11, 23, 7, tzinfo=timezone.utc)
+        self.store.workflow.now = lambda: now
+        action = self.handlers['workflow_action']
+        payload = dict(request_id='multi-create', title='Read', points=3, assignees=['x', 'k'],
+                       schedule=dict(anchor='2026-11-23', due_time='08:00'))
+        response = await action(self.call(dict(action='save_chore', payload=payload)))
+        definition = response['result']
+        self.assertEqual(definition['assignment_cursors'], {'child:x': '2026-11-23', 'child:k': '2026-11-23'})
+        self.assertEqual(definition['assignees'], ['x', 'k'])
+        self.assertIsNone(definition['assignee'])
+        jobs = list(self.store.workflow.data['occurrences'].values())
+        for job in jobs:
+            await action(self.call(dict(action='submit_chore', payload=dict(
+                request_id='submit-' + job['id'], id=job['id'], child_id=job['assignee']))))
+        await action(self.call(dict(action='review_chore', payload=dict(
+            request_id='multi-approve', id=jobs[0]['id'], decision='approve'))))
+        fresh = storage.KidsChoresStore(None)
+        fresh._store = self.store._store
+        await fresh.async_load()
+        fresh.workflow.now = lambda: now.replace(day=24)
+        await fresh.workflow.execute('tick', dict(request_id='reload-tick'))
+        await fresh.workflow.execute('tick', dict(request_id='reload-repeat'))
+        occurrences = list(fresh.workflow.data['occurrences'].values())
+        self.assertEqual(len(occurrences), 3)
+        self.assertEqual([c.points for c in fresh.children], [86, 50])
+        self.assertEqual(fresh.workflow.data['definitions'][definition['id']]['assignment_cursors'],
+                         {'child:x': '2026-11-24', 'child:k': '2026-11-23'})
+        self.assertEqual(fresh.workflow.data['occurrences'][jobs[1]['id']]['status'], 'awaiting_approval')
+        self.assertEqual(await fresh.workflow.execute('save_chore', dict(payload, actor_id='admin')), definition)
+        self.assertEqual(len(fresh.workflow.data['definitions']), 1)
+        self.assertEqual(len(fresh.workflow.data['occurrences']), 3)
+
     async def test_unverified_caller_flag_cannot_activate(self):
         with self.assertRaisesRegex(RuntimeError, 'backup_required'):
             await self.handlers['workflow_action'](self.call(dict(action='activate', payload={

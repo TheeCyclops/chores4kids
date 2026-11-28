@@ -57,6 +57,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
     assert.equal(choreCalls[0].data.payload.request_id, choreCalls[1].data.payload.request_id);
     assert.equal(choreCalls[1].data.payload.schedule.every, 3);
     assert.equal(choreCalls[1].data.payload.schedule.unit, 'months');
+    assert.equal(choreCalls[1].data.payload.assignee, null);
+    assert.equal('assignees' in choreCalls[1].data.payload, false);
 
     await page.getByRole('button', { name: 'Routines', exact: true }).click();
     await page.getByRole('button', { name: 'Add routine', exact: true }).click();
@@ -97,11 +99,57 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
     assert.equal(await page.evaluate(() => window.card.hass.states['sensor.points_x'].state), '70');
     await page.screenshot({ path: path.join(screenshotDir, 'chores4kids-workflow-narrow.png'), fullPage: true });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.evaluate(() => {
+      window.card.hass.states['sensor.points_k'] = { entity_id: 'sensor.points_k', state: '50',
+        attributes: { child_id: 'k', name: 'Kaia', slug: 'k', tasks: [] } };
+      const w = window.card.hass.states['sensor.workflow'].attributes;
+      w.capabilities = { multi_assignee_chores: true };
+      w.definitions.bed = { id: 'bed', revision: 1, title: 'Make bed', points: 3, assignees: ['x', 'k'], assignee: null,
+        enabled: true, schedule: { anchor: '2026-11-23', due_time: '08:00', unit: 'days', every: 1 } };
+      window.card.requestUpdate();
+    });
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit future schedule', exact: true }).click();
+    assert.equal(await page.locator('input[name="assignee"]:checked').count(), 2);
+    await page.getByLabel('Name', { exact: true }).fill('Make beds');
+    await page.evaluate(() => { window.failNext = true; });
+    await page.getByRole('button', { name: 'Save future schedule' }).click();
+    await page.getByRole('alert').filter({ hasText: 'Test save failure' }).waitFor();
+    assert.equal(await page.locator('input[name="assignee"]:checked').count(), 2);
+    await page.getByRole('button', { name: 'Save future schedule' }).click();
+    await page.waitForFunction(() => !window.card._wfBusy && !window.card._wfEdit);
+    const multiCalls = await page.evaluate(() => window.calls.slice(-2));
+    assert.deepEqual(multiCalls[1].data.payload.assignees, ['x', 'k']);
+    assert.equal('assignee' in multiCalls[1].data.payload, false);
+    assert.equal(multiCalls[0].data.payload.request_id, multiCalls[1].data.payload.request_id);
+    await page.getByRole('button', { name: 'Edit future schedule', exact: true }).click();
+    await page.getByLabel('Kaia', { exact: true }).uncheck();
+    await page.getByRole('button', { name: 'Save future schedule' }).click();
+    await page.waitForFunction(() => !window.card._wfBusy && !window.card._wfEdit);
+    assert.deepEqual(await page.evaluate(() => window.calls.at(-1).data.payload.assignees), ['x']);
+    await page.getByRole('button', { name: 'Edit future schedule', exact: true }).click();
+    await page.getByLabel('Kaia', { exact: true }).uncheck();
+    await page.getByLabel('Xander', { exact: true }).uncheck();
+    await page.getByRole('button', { name: 'Save future schedule' }).click();
+    await page.waitForFunction(() => !window.card._wfBusy && !window.card._wfEdit);
+    assert.deepEqual(await page.evaluate(() => window.calls.at(-1).data.payload.assignees), []);
+    await page.evaluate(() => {
+      delete window.card.hass.states['sensor.points_k'];
+      window.card.hass.states['sensor.workflow'].attributes.capabilities = {};
+      window.card.requestUpdate();
+    });
+    await page.getByRole('button', { name: 'Edit future schedule', exact: true }).click();
+    assert.equal(await page.locator('input[name="assignee"]:checked').count(), 1);
+    await page.screenshot({ path: path.join(screenshotDir, 'chores4kids-multi-assignment-narrow.png'), fullPage: true });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.getByRole('button', { name: 'Save future schedule' }).click();
+    await page.waitForFunction(() => !window.card._wfBusy && !window.card._wfEdit);
+    assert.deepEqual(await page.evaluate(() => window.calls.at(-1).data.payload.assignees), ['x', 'k']);
     await page.evaluate(() => { window.card.hass.user.is_admin = false; window.card.requestUpdate(); });
     await page.waitForFunction(() => !Array.from(window.card.shadowRoot.querySelectorAll('nav button')).some(b => b.textContent === 'Library'));
     assert.deepEqual(errors, []);
     assert.deepEqual(consoleErrors, []);
-    console.log('PASS: bundled card identity/content, quarterly save/retry, ordered routine save, step submission without optimistic points, reward purchase, archive, admin controls, narrow viewport, no page/console errors.');
+    console.log('PASS: bundled card identity/content, quarterly save/retry, multi-assignment edit/retry/singleton/Anyone/absent-person preservation, ordered routine save, step submission without optimistic points, reward purchase, archive, admin controls, desktop/narrow viewport, no page/console errors.');
   } finally {
     await browser.close();
   }

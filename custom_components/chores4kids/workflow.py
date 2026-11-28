@@ -132,6 +132,48 @@ class Workflow:
     def child(self, child_id):
         return self.store._get_child(text(child_id))
 
+    @staticmethod
+    def assignment_key(owner):
+        return 'anyone' if owner is None else 'child:' + owner
+
+    def upgrade_definition(self, definition):
+        """Lazily extend old cursors without recreating or rewriting their jobs."""
+        definition.setdefault('assignees', [definition['assignee']] if definition['assignee'] else [])
+        definition.setdefault('assignment_cursors', {
+            self.assignment_key(owner): definition['next_due']
+            for owner in definition['assignees'] or [None]})
+        self.sync_next_due(definition)
+
+    def sync_next_due(self, definition):
+        dates = [definition['assignment_cursors'].get(self.assignment_key(owner))
+                 for owner in definition['assignees'] or [None]]
+        definition['next_due'] = min((day for day in dates if day), default=None)
+
+    def chore_assignees(self, payload, old):
+        def validate(owner):
+            if not isinstance(owner, str) or not owner or owner != owner.strip():
+                raise ValueError('invalid_assignee')
+            self.child(owner)
+            return owner
+
+        if 'assignees' in payload:
+            owners = payload['assignees']
+            if not isinstance(owners, list):
+                raise ValueError('invalid_assignees')
+            owners = [validate(owner) for owner in owners]
+            if len(set(owners)) != len(owners):
+                raise ValueError('duplicate_assignees')
+            projection = owners[0] if len(owners) == 1 else None
+            if 'assignee' in payload and payload['assignee'] != projection:
+                raise ValueError('conflicting_assignees')
+            return owners
+        if old and len(old['assignees']) > 1:
+            if payload.get('assignee') is not None:
+                raise ValueError('multi_assignee_requires_assignees')
+            return list(old['assignees'])
+        owner = payload.get('assignee')
+        return [] if owner is None else [validate(owner)]
+
     def schedule(self, raw):
         if not isinstance(raw, dict):
             raise ValueError('invalid_schedule')
@@ -228,24 +270,36 @@ class Workflow:
             raise ValueError('chore_not_found')
         if old and payload.get('revision') != old['revision']:
             raise ValueError('revision_conflict')
-        owner = payload.get('assignee') or None
-        if owner:
-            self.child(owner)
+        if old:
+            self.upgrade_definition(old)
+        owners = self.chore_assignees(payload, old)
         if not isinstance(payload.get('categories', []), list):
             raise ValueError('invalid_categories')
         definition = dict(id=identifier, title=text(payload['title']),
                           description=str(payload.get('description', ''))[:4000],
-                          points=integer(payload.get('points', 1)), assignee=owner,
+                          points=integer(payload.get('points', 1)), assignees=owners,
+                          assignee=owners[0] if len(owners) == 1 else None,
                           categories=list(payload.get('categories', [])),
                           schedule=self.schedule(payload['schedule']),
                           enabled=payload.get('enabled', True), revision=(old or {}).get('revision', 0) + 1)
         if not isinstance(definition['enabled'], bool) or any(not isinstance(c, str) for c in definition['categories']):
             raise ValueError('invalid_chore')
-        if old and definition['schedule'] == old['schedule']:
-            definition['next_due'] = old['next_due']
-        else:
-            next_due = self.next_day(definition['schedule'], self.now().date() if old else None)
-            definition['next_due'] = next_due.isoformat() if next_due else None
+        cursors = deepcopy(old['assignment_cursors']) if old else {}
+        same_schedule = old and definition['schedule'] == old['schedule']
+        keys = {self.assignment_key(owner) for owner in owners or [None]}
+        # Rebase retired streams too, so reselecting a person uses the new schedule.
+        if not same_schedule:
+            keys.update(cursors)
+        for key in sorted(keys):
+            if same_schedule and key in cursors:
+                continue
+            # Newly selected people start with today, not a historical backlog.
+            after = (self.now().date() - timedelta(days=1) if same_schedule else
+                     self.now().date()) if old else None
+            next_due = self.next_day(definition['schedule'], after)
+            cursors[key] = next_due.isoformat() if next_due else None
+        definition['assignment_cursors'] = cursors
+        self.sync_next_due(definition)
         self.data['definitions'][identifier] = definition
         self.tick({})
         return definition
@@ -306,6 +360,8 @@ class Workflow:
                 approved_at=occurrence['approved_at'], approved_by=payload.get('actor_id'), **parent))
             if not occurrence.get('recurrence_advanced'):
                 definition = self.data['definitions'][occurrence['definition_id']]
+                self.upgrade_definition(definition)
+                key = occurrence.setdefault('assignment_key', self.assignment_key(occurrence['original_assignee']))
                 schedule = definition['schedule']
                 day = None
                 if not schedule['once']:
@@ -316,7 +372,10 @@ class Workflow:
                     # Keep today's recurrence, but never recreate elapsed backlog.
                     while day < self.now().date():
                         day = self.next_day(interval, day)
-                definition['next_due'] = day.isoformat() if day else None
+                cursor = definition['assignment_cursors'].get(key)
+                next_due = day.isoformat() if day else None
+                definition['assignment_cursors'][key] = max(cursor, next_due) if cursor and next_due else next_due
+                self.sync_next_due(definition)
                 occurrence['recurrence_advanced'] = True
         occurrence['revision'] += 1
         if decision == 'approve':
@@ -431,20 +490,26 @@ class Workflow:
     def tick(self, payload):
         now = self.now()
         for definition in self.data['definitions'].values():
-            if not definition['enabled'] or not definition['next_due']:
+            self.upgrade_definition(definition)
+            jobs = [o for o in self.data['occurrences'].values() if o['definition_id'] == definition['id']]
+            for job in jobs:
+                job.setdefault('assignment_key', self.assignment_key(job['original_assignee']))
+            if not definition['enabled']:
                 continue
-            if any(o['definition_id'] == definition['id'] and o['status'] != 'approved'
-                   for o in self.data['occurrences'].values()):
-                continue
-            day = date.fromisoformat(definition['next_due'])
-            due = self.local(day, definition['schedule']['due_time'])
-            opens = self.local(day - timedelta(days=definition['schedule']['lead_days']), '00:00')
-            if now >= opens:
-                identifier = str(uuid4())
-                self.data['occurrences'][identifier] = dict(id=identifier, definition_id=definition['id'],
-                    title=definition['title'], points=definition['points'], assignee=definition['assignee'],
-                    original_assignee=definition['assignee'], opens_at=opens.isoformat(), due=due.isoformat(),
-                    status='open', completed_by=None, submitted_at=None, revision=1)
+            for owner in definition['assignees'] or [None]:
+                key = self.assignment_key(owner)
+                next_due = definition['assignment_cursors'][key]
+                if not next_due or any(o['assignment_key'] == key and o['status'] != 'approved' for o in jobs):
+                    continue
+                day = date.fromisoformat(next_due)
+                due = self.local(day, definition['schedule']['due_time'])
+                opens = self.local(day - timedelta(days=definition['schedule']['lead_days']), '00:00')
+                if now >= opens:
+                    identifier = str(uuid4())
+                    self.data['occurrences'][identifier] = dict(id=identifier, definition_id=definition['id'],
+                        title=definition['title'], points=definition['points'], assignee=owner,
+                        original_assignee=owner, assignment_key=key, opens_at=opens.isoformat(), due=due.isoformat(),
+                        status='open', completed_by=None, submitted_at=None, revision=1)
         for routine in self.data['routines'].values():
             for person in routine['people']:
                 previous = [r for r in self.data['runs'].values() if r['routine_id'] == routine['id'] and r['child_id'] == person]
@@ -509,7 +574,12 @@ class Workflow:
     def snapshot(self):
         now = self.now()
         result = deepcopy(self.data)
-        result['capabilities'] = {'undo_chore_approval': True, 'parent_attribution': True}
+        result['capabilities'] = {'undo_chore_approval': True, 'parent_attribution': True,
+                                  'multi_assignee_chores': True}
+        for definition in result['definitions'].values():
+            self.upgrade_definition(definition)
+        for occurrence in result['occurrences'].values():
+            occurrence.setdefault('assignment_key', self.assignment_key(occurrence['original_assignee']))
         result.pop('requests')
         result.pop('activation')
         result.pop('ledger')
