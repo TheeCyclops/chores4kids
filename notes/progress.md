@@ -1,18 +1,21 @@
 # Chores4Kids progress
 
-Updated 2026-11-28. Published release is `v0.1.16` at `6db2336`, adding independent multi-person chores to the existing approval undo and named-parent backend. The user will update HA through Marketplace; installation and live acceptance of this release are not claimed. HACS is no longer the household update path.
+Updated 2026-11-28. Published release is `v0.1.17` at `9e9d3ab`, adding safe chore deletion to the existing multi-person, approval undo and named-parent backend. The user will update HA through Marketplace; installation and live acceptance of this release are not claimed. HACS is no longer the household update path.
 
 ## Current state
 
-- 2026-11-28 deletion release preparation: `delete_chore` safely archives a
+- 2026-11-28 deletion release: `delete_chore` safely archives a
   definition, cancels open jobs and stops future repeats while preserving pending
   reviews, earned points, ledger, rewards and history. Native card adds confirmed
   deletion; existing routine snapshots/references remain editable. All 97 backend
   tests, native-card Chrome checks, syntax/YAML/card parity and documentation
   checks pass. Companion MagicMirror `aa2c9f4f` passed 282 tests and portrait/narrow
   browser flows, adding delete confirmation and all-category heading sections
-  without a filter. User authorized [v0.1.17](releases/v0.1.17.md) publication;
-  HA update/restart and live acceptance remain separate.
+  without a filter. Published [v0.1.17](releases/v0.1.17.md) at `9e9d3ab`;
+  downloaded ZIP manifest/backend/services/card match tested source after newline
+  normalization. ZIP packaging, hassfest, the existing HACS-named validator and
+  issue-release automation all passed. HA update/restart and live acceptance
+  remain separate.
 
 - 2026-11-28 multi-person assignment release: one definition accepts
   `assignees`, with independent per-person recurrence cursors and stable job
