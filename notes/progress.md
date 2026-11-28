@@ -1,11 +1,16 @@
 # Chores4Kids progress
 
-Updated 2026-11-28. Published baseline is `cd9aa2d` (`v0.1.14`), including opt-in workflow-v2. HACS Validation, hassfest and release ZIP packaging pass. The user reports updating and using workflow chores/approvals; the installed version was not independently read in this task.
+Updated 2026-11-28. Published release is `v0.1.15` at `970a8b6`, including audited approval undo, named-parent attribution and midnight recurrence corrections. The user will update HA; installation and live acceptance are not claimed. HACS is no longer the household update path.
 
 ## Current state
 
-- 2026-11-28 release task: preparing `v0.1.15` from the audited undo/named-parent
-  backend at `8cb19fd`. See [release notes](releases/v0.1.15.md). The user will
+- 2026-11-28 release task: published [v0.1.15](https://github.com/TheeCyclops/chores4kids/releases/tag/v0.1.15)
+  at `970a8b6`, from the audited undo/named-parent backend at `8cb19fd`.
+  See [release notes](releases/v0.1.15.md). All 68 backend tests pass; downloaded
+  `chores4kids.zip` was inspected in memory and its manifest, workflow modules,
+  storage, services and bundled card match tested source after newline
+  normalization. ZIP packaging, hassfest, the existing HACS-named repository
+  validator and issue-release automation all succeeded. The user will
   update Home Assistant and states HACS is no longer the household update path;
   do not assume it for future deployment guidance. No HA installation or restart
   is included in publication.
