@@ -4,6 +4,12 @@ Updated 2026-11-28. Published baseline is `cd9aa2d` (`v0.1.14`), including opt-i
 
 ## Current state
 
+- 2026-11-28 release task: preparing `v0.1.15` from the audited undo/named-parent
+  backend at `8cb19fd`. See [release notes](releases/v0.1.15.md). The user will
+  update Home Assistant and states HACS is no longer the household update path;
+  do not assume it for future deployment guidance. No HA installation or restart
+  is included in publication.
+
 - 2026-11-28 backend implementation: audited `undo_chore_approval`,
   per-cycle reapproval awards, exact reversal/counter proof, optional named parent
   review attribution (required for undo) and snapshot capability flags. Native HA
