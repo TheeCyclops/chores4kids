@@ -1780,6 +1780,15 @@ class Chores4KidsDevCard extends LitElement {
 		finally { this._wfBusy = false; this.requestUpdate(); }
 	}
 
+	async _deleteWorkflowChore(d, parent){
+		if (this._mode !== 'admin' || !this.hass?.user?.is_admin || this._wfBusy || d.deleted_at) return;
+		if (!['dad','mom'].includes(parent)) { this._wfError='Select Dad or Mom before deleting.'; this.requestUpdate(); return; }
+		if (!confirm('Delete "' + d.title + '"? Open jobs will be cancelled. Pending reviews, history, points and routine steps will be kept.')) return;
+		if (await this._workflowAction('delete_chore',{id:d.id,revision:d.revision,parent_id:parent})) {
+			this._wfEdit=null; this.requestUpdate();
+		}
+	}
+
 	_renderWorkflow(w){
 		const children = this._store.children;
 		const admin = this._mode === 'admin' && this.hass?.user?.is_admin;
@@ -1794,15 +1803,15 @@ class Chores4KidsDevCard extends LitElement {
 			${this._mode !== 'kid' ? html`<label>Acting as <select @change=${e=>{this._wfPerson=e.target.value;this.requestUpdate();}}>${children.map(c=>html`<option value=${c.id} ?selected=${c.id===person}>${c.name} (${c.points} points)</option>`)}</select></label>` : ''}
 			${this._wfError ? html`<p role="alert">${this._wfError}</p>` : ''}
 			${tab === 'Today' ? html`<h3>All available chores</h3><p>Assigned chores become available to everyone after their due time. All chore completions need approval.</p>
-				${(w.eligible || []).map(o=>html`<div class="section"><b>${o.title}</b> · ${o.points} points<br>Due ${new Date(o.due).toLocaleString()} · ${name(o.assignee)} ${o.overdue ? ' · Overdue' : ''}
+				${(w.eligible || []).filter(o=>!w.definitions[o.definition_id]?.deleted_at).map(o=>html`<div class="section"><b>${o.title}</b> · ${o.points} points<br>Due ${new Date(o.due).toLocaleString()} · ${name(o.assignee)} ${o.overdue ? ' · Overdue' : ''}
 				<button class="btn-primary" ?disabled=${this._wfBusy || !person || (!o.available_to_anyone && o.assignee !== person)} @click=${()=>this._workflowAction('submit_chore',{id:o.id,child_id:person})}>Complete as ${name(person)}</button>
 				${admin ? html`<label>Change this occurrence only <select @change=${e=>this._workflowAction('edit_occurrence',{id:o.id,revision:o.revision,assignee:e.target.value||null})}><option value="">Anyone</option>${children.map(c=>html`<option value=${c.id} ?selected=${c.id===o.assignee}>${c.name}</option>`)}</select></label>` : ''}</div>`)}
-				${Object.values(w.occurrences).filter(o=>o.status!=='open' && (o.original_assignee===person || o.completed_by===person)).map(o=>html`<p>${o.title} · ${o.status==='approved'?'Completed':'Awaiting approval'} by ${name(o.completed_by)}</p>`)}` : ''}
+				${Object.values(w.occurrences).filter(o=>!w.definitions[o.definition_id]?.deleted_at && ['approved','awaiting_approval'].includes(o.status) && (o.original_assignee===person || o.completed_by===person)).map(o=>html`<p>${o.title} · ${o.status==='approved'?'Completed':'Awaiting approval'} by ${name(o.completed_by)}</p>`)}` : ''}
 			${tab === 'Today' || tab === 'Routines' ? html`<h3>Personal routines</h3>${runs.map(r=>html`<section class="section"><h4>${r.title}</h4><p>Finish by ${new Date(r.finish_at).toLocaleTimeString()} · ${Object.keys(r.checked).length}/${r.steps.length} steps · Bonus ${r.bonus} points (${r.bonus_status.replaceAll('_',' ')})</p>
 				${r.steps.map(s=>html`<p><button class="btn-ghost" ?disabled=${this._wfBusy || !!r.checked[s.id]} @click=${()=>this._workflowAction('check_step',{run_id:r.id,step_id:s.id})}>${r.checked[s.id] ? 'Done' : 'Check off'}</button> ${s.title} · ${s.points} points</p>`)}</section>`)}` : ''}
 			${tab === 'Library' && admin ? html`<h3>Chore library</h3><button @click=${()=>{this._wfEdit={};this.requestUpdate();}}>Add chore</button><p>Editing a library chore changes future occurrences only.</p>
-				${Object.values(w.definitions).map(d=>html`<p>${d.title} · ${d.points} points · ${(d.assignees || (d.assignee ? [d.assignee] : [])).map(name).join(', ') || 'Anyone'} · ${d.enabled?'Active':'Paused'} <button @click=${()=>{this._wfEdit=structuredClone(d);this.requestUpdate();}}>Edit future schedule</button></p>`)}
-				${this._wfEdit ? this._renderWorkflowChoreEditor(this._wfEdit, children, !!w.capabilities?.multi_assignee_chores || this._wfEdit.assignees?.length > 1) : ''}` : ''}
+				${Object.values(w.definitions).filter(d=>!d.deleted_at).map(d=>html`<p>${d.title} · ${d.points} points · ${(d.assignees || (d.assignee ? [d.assignee] : [])).map(name).join(', ') || 'Anyone'} · ${d.enabled?'Active':'Paused'} <button @click=${()=>{this._wfEdit=structuredClone(d);this.requestUpdate();}}>Edit future schedule</button></p>`)}
+				${this._wfEdit && !w.definitions[this._wfEdit.id]?.deleted_at ? this._renderWorkflowChoreEditor(this._wfEdit, children, !!w.capabilities?.multi_assignee_chores || this._wfEdit.assignees?.length > 1, !!w.capabilities?.delete_chore) : ''}` : ''}
 			${tab === 'Routines' && admin ? html`<h3>Routine library</h3><button @click=${()=>{this._wfRoutine={title:'',people:[],weekdays:[0,1,2,3,4],start_time:'06:30',finish_time:'07:40',bonus:5,steps:[]};this.requestUpdate();}}>Add routine</button>
 				${Object.values(w.routines).map(r=>html`<p>${r.title} <button @click=${()=>{this._wfRoutine=structuredClone(r);this.requestUpdate();}}>Edit routine</button></p>`)}
 				${this._wfRoutine ? this._renderWorkflowRoutineEditor(this._wfRoutine, children) : ''}` : ''}
@@ -1812,11 +1821,12 @@ class Chores4KidsDevCard extends LitElement {
 				<button ?disabled=${this._wfBusy} @click=${()=>this._workflowAction('review_routine',{run_id:r.id,decision:'approve'})}>Approve bonus</button><button ?disabled=${this._wfBusy} @click=${()=>this._workflowAction('review_routine',{run_id:r.id,decision:'reject'})}>Reject bonus</button></p>`)}` : ''}
 			${tab === 'Rewards' ? html`<h3>Rewards</h3>${this._store.items.filter(i=>i.active).map(i=>html`<p>${i.title} · ${i.price} points <button ?disabled=${!person || Number(children.find(c=>c.id===person)?.points)<Number(i.price) || this._buyingItemId===i.id} @click=${()=>this._buy(i,person)}>Buy</button></p>`)}
 				${admin ? html`<button @click=${()=>{this._shopModalOpen=true;this.requestUpdate();}}>Manage rewards</button>${this._renderShopModal()}` : ''}` : ''}
-			${tab === 'Archive' && admin ? html`<h3>Archived chores (read only)</h3>${Object.values(this.hass.states).flatMap(s=>s.attributes?.archived_tasks||[]).map(t=>html`<p>${t.title} · ${t.status} · ${name(t.assigned_to)} · ${t.points} points</p>`)}` : ''}
+			${tab === 'Archive' && admin ? html`<h3>Archived chores (read only)</h3>${Object.values(this.hass.states).flatMap(s=>s.attributes?.archived_tasks||[]).map(t=>html`<p>${t.title} · ${t.status} · ${name(t.assigned_to)} · ${t.points} points</p>`)}
+				${Object.values(w.occurrences).filter(o=>w.definitions[o.definition_id]?.deleted_at).map(o=>html`<p>${o.title} · ${o.status} · ${name(o.completed_by || o.original_assignee)} · ${o.points} points</p>`)}` : ''}
 		</div></ha-card>`;
 	}
 
-	_renderWorkflowChoreEditor(d, children, multi){
+	_renderWorkflowChoreEditor(d, children, multi, canDelete){
 		const s=d.schedule||{};
 		const owners=d.assignees || (d.assignee ? [d.assignee] : []);
 		return html`<form class="section" @submit=${async e=>{e.preventDefault();const f=new FormData(e.target);const result=await this._workflowAction('save_chore',{
@@ -1836,6 +1846,7 @@ class Chores4KidsDevCard extends LitElement {
 			${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day,i)=>html`<label><input name="weekday" type="checkbox" value=${i} ?checked=${s.weekdays?.includes(i)}>${day}</label>`)}
 			<label><input name="once" type="checkbox" ?checked=${!!s.once}>One-time chore</label><label><input name="enabled" type="checkbox" ?checked=${d.enabled!==false}>Schedule enabled</label>
 			<button type="submit" ?disabled=${this._wfBusy}>Save future schedule</button><button type="button" @click=${()=>{this._wfEdit=null;this.requestUpdate();}}>Cancel</button>
+			${d.id && canDelete ? html`<label>Deleting parent <select name="deleted_parent_id" aria-label="Deleting parent"><option value="">Select parent</option><option value="dad">Dad</option><option value="mom">Mom</option></select></label><button type="button" class="btn-danger" ?disabled=${this._wfBusy} @click=${e=>this._deleteWorkflowChore(d,e.target.form.elements.deleted_parent_id.value)}>Delete chore</button>` : ''}
 		</form>`;
 	}
 

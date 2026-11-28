@@ -123,6 +123,56 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
             await action(self.call(data, user=None))
         self.assertEqual(self.store.children[0].points, 83)
 
+    async def test_delete_admin_boundary_attribution_and_retry_after_restart(self):
+        await self.native_review_fixture()
+        w = self.store.workflow
+        definition = next(iter(w.data['definitions'].values()))
+        data = dict(action='delete_chore', payload=dict(request_id='delete-service', id=definition['id'],
+                    revision=definition['revision'], parent_id='dad', actor_id='forged', deleted_parent_name='Forged'))
+        action = self.handlers['workflow_action']
+        self.assertIn('delete_chore', self.services.PARENT_ACTIONS)
+        for user in (None, 'child'):
+            self.hass.auth.async_get_user.return_value.is_admin = False
+            with self.assertRaisesRegex(RuntimeError, 'admin_required'):
+                await action(self.call(data, user=user))
+        self.hass.auth.async_get_user.return_value.is_admin = True
+        with self.assertRaisesRegex(RuntimeError, 'invalid_parent_id'):
+            await action(self.call(dict(action='delete_chore', payload=dict(data['payload'], parent_id=None))))
+        before = deepcopy((w.protected(), w.data['ledger'], w.data['occurrences']))
+        result = (await action(self.call(data)))['result']
+        self.assertEqual((result['deleted_by'], result['deleted_parent_name']), ('admin', 'Dad'))
+        self.assertEqual((w.protected(), w.data['ledger'], w.data['occurrences']), before)
+        fresh = storage.KidsChoresStore(None)
+        fresh._store = self.store._store
+        await fresh.async_load()
+        fresh.workflow.now = lambda: datetime(2026, 12, 23, 8, tzinfo=timezone.utc)
+        self.services.register_workflow_services(self.hass, fresh)
+        self.assertEqual((await self.handlers['workflow_action'](self.call(data)))['result'], result)
+        await fresh.workflow.execute('tick', dict(request_id='restart-tick'))
+        self.assertEqual(fresh.workflow.data['occurrences'], before[2])
+        self.assertEqual(fresh.workflow.snapshot()['definitions'][definition['id']], result)
+        self.assertEqual(fresh.workflow.protected(), before[0])
+        self.hass.auth.async_get_user.return_value.is_admin = False
+        for user in (None, 'admin'):
+            with self.assertRaisesRegex(RuntimeError, 'admin_required'):
+                await self.handlers['workflow_action'](self.call(data, user=user))
+
+    async def test_delete_open_cancellations_persist_on_reload(self):
+        self.store.workflow.data['active'] = True
+        w = self.store.workflow
+        definition = await w.execute('save_chore', dict(request_id='create-delete', title='Test',
+            schedule=dict(anchor='2026-10-01', due_time='08:00'), assignees=['x']))
+        payload = dict(request_id='delete-open', id=definition['id'], revision=1, parent_id='mom')
+        result = await w.execute('delete_chore', payload)
+        fresh = storage.KidsChoresStore(None)
+        fresh._store = self.store._store
+        await fresh.async_load()
+        self.assertEqual(await fresh.workflow.execute('delete_chore', payload), result)
+        fresh.workflow.now = lambda: datetime(2027, 1, 1, 8, tzinfo=timezone.utc)
+        await fresh.workflow.execute('tick', dict(request_id='future'))
+        self.assertEqual(fresh.workflow.data['occurrences'], w.data['occurrences'])
+        self.assertTrue(all(o['status'] == 'cancelled' for o in fresh.workflow.data['occurrences'].values()))
+
     async def native_review_fixture(self, routine=False):
         w = self.store.workflow
         w.data['active'] = True

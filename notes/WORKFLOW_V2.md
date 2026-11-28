@@ -47,7 +47,7 @@ actual entity ID; do not assume an HA-generated slug. Its attributes include
 `eligible`, and `archived_task_count`. Private activation snapshots, request
 receipts and award ledger are excluded. Point and shop sensor IDs stay unchanged.
 Snapshots now include `capabilities: {undo_chore_approval: true,
-parent_attribution: true, multi_assignee_chores: true}`. Consumers must check these
+parent_attribution: true, multi_assignee_chores: true, delete_chore: true}`. Consumers must check these
 flags (missing means unsupported) before showing Undo, sending named-parent review
 payloads, or offering multi-person chore assignment.
 
@@ -59,6 +59,7 @@ conflict. State and award-key checks also stop duplicate awards with new IDs.
 | Action | Required payload beyond request_id |
 | --- | --- |
 | `save_chore` | `title`, `schedule`; optional `id` + current `revision` for edits, `description`, `points`, `assignees` (person ID array), legacy `assignee` (person ID or null), `categories` (ID list), `enabled` |
+| `delete_chore` | `id` (definition), current integer `revision`, `parent_id`: `dad` or `mom` |
 | `edit_occurrence` | `id`, current `revision`; optional `assignee`, offset-aware ISO `due` |
 | `submit_chore` | `id` (occurrence), `child_id` (actual completer) |
 | `review_chore` | `id`, `decision`: `approve` or `reject`; optional `parent_id`: `dad` or `mom` |
@@ -75,7 +76,7 @@ person; this is not per-person authentication. MagicMirror must continue enforci
 its parent gate before issuing admin actions through its trusted HA connection.
 No token or PIN enters the sensor payload.
 
-Undo requires named parent attribution. Chore/routine reviews retain compatibility
+Undo and Delete require named parent attribution. Chore/routine reviews retain compatibility
 with native HA admin clients: omitting `parent_id` records a null parent ID and
 `Unknown` name, never an inferred Dad/Mom. Explicit invalid values (including
 null or empty values) reject the review. When supplied, the backend validates
@@ -89,6 +90,47 @@ named parent attribution. MagicMirror must authorize the named parent's session
 server-side and require named identity itself; HA validates the caller's current
 admin rights even on retries. Native HA admin card reviews continue working
 without review-card changes.
+
+### Delete means safe archival
+
+Definition `categories` is an existing string array: clients can use starter and
+custom category strings directly and filter locally. No new category CRUD API is
+required. Saves, delete results and tombstones retain those strings unchanged.
+
+`delete_chore` requires current HA admin authorization, including on identical
+request retries. It returns the updated definition in `result`. The server sets
+`deleted_at` (offset-aware ISO timestamp), `deleted_by` (HA actor),
+`deleted_parent_id` and canonical `deleted_parent_name`, disables the definition,
+and increments its revision. The definition remains a tombstone in snapshots and
+storage so history stays referenced. Missing/invalid IDs, non-integer revisions,
+stale revisions, and missing/invalid parents reject atomically. An identical
+`request_id` and payload returns the original receipt, including after restart;
+changed content conflicts. A new request against a tombstone rejects
+`chore_deleted` (a stale revision instead returns `revision_conflict`).
+
+Only `open` occurrences of that definition, across all assignment streams, change
+to `cancelled` with revision incremented. Approved and `awaiting_approval`
+occurrences remain unchanged, as do award ledgers, balances, earned counters,
+rewards and purchases. Pending reviews stay visible to parents and can still be
+approved normally. Rejection records its usual audit but ends in `cancelled`,
+not `open`; undo of an earlier approval remains reviewable under the same rule.
+Deletion does not reverse points. Failed persistence rolls back the complete
+operation and receipt. No future jobs are generated for tombstones; `save_chore`,
+`submit_chore` and `edit_occurrence` against deleted chores reject `chore_deleted`.
+
+Consumers hide deleted definitions from Library and all their occurrences from
+Today, including pending/approved ones, while retaining parent review/history.
+The native HA admin editor offers Delete only with `capabilities.delete_chore`,
+requires Dad/Mom selection and confirmation, and keeps failed-request retry IDs.
+Deleted history remains in the parent Archive; pending reviews remain in Approvals.
+The backend `eligible` array excludes deleted definitions defensively.
+
+Deleting a chore does not alter routine definitions, copied steps or existing
+runs. Routine steps are independent snapshots and remain usable, including future
+runs. `save_routine` rejects new references to deleted chores (`chore_deleted`),
+but permits an existing routine's step to retain its existing `id` + `chore_id`
+reference when saving that routine. New routines and new/reassigned step IDs
+cannot copy a tombstone. This does not add a restore or hard-delete action.
 
 ### Multiple assignees and recurrence streams
 

@@ -243,7 +243,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('ledger', snapshot)
         self.assertNotIn('requests', snapshot)
         self.assertEqual(snapshot['capabilities'], {'undo_chore_approval': True, 'parent_attribution': True,
-                                                    'multi_assignee_chores': True})
+                                                'multi_assignee_chores': True, 'delete_chore': True})
 
     async def test_stale_edit_rejected(self):
         await self.activate()

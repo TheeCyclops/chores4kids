@@ -4,6 +4,16 @@ Updated 2026-11-28. Published release is `v0.1.16` at `6db2336`, adding independ
 
 ## Current state
 
+- 2026-11-28 deletion release preparation: `delete_chore` safely archives a
+  definition, cancels open jobs and stops future repeats while preserving pending
+  reviews, earned points, ledger, rewards and history. Native card adds confirmed
+  deletion; existing routine snapshots/references remain editable. All 97 backend
+  tests, native-card Chrome checks, syntax/YAML/card parity and documentation
+  checks pass. Companion MagicMirror `aa2c9f4f` passed 282 tests and portrait/narrow
+  browser flows, adding delete confirmation and all-category heading sections
+  without a filter. User authorized [v0.1.17](releases/v0.1.17.md) publication;
+  HA update/restart and live acceptance remain separate.
+
 - 2026-11-28 multi-person assignment release: one definition accepts
   `assignees`, with independent per-person recurrence cursors and stable job
   assignment keys. Existing Anyone/single-person jobs and all balances/history

@@ -406,6 +406,7 @@ workflow_action:
           options:
             - activate
             - save_chore
+            - delete_chore
             - edit_occurrence
             - submit_chore
             - review_chore
@@ -417,7 +418,7 @@ workflow_action:
             - tick
     payload:
       required: true
-      description: All actions require request_id. save_chore accepts assignees (unique person IDs; empty array means Anyone) or legacy assignee; returns the full definition with per-assignment cursors. Chore/routine reviews accept optional parent_id (dad or mom); omission records Unknown, explicit invalid values reject. Undo requires valid parent_id, occurrence id and current revision; returns the updated occurrence. Negative balances after exact award reversal are provisionally allowed.
+      description: All actions require request_id. delete_chore requires HA admin, valid parent_id (dad or mom), definition id and current integer revision; returns the archived definition, cancels only open jobs and preserves history and points. save_chore accepts assignees (unique person IDs; empty array means Anyone) or legacy assignee; returns the full definition with per-assignment cursors. Chore/routine reviews accept optional parent_id (dad or mom); omission records Unknown, explicit invalid values reject. Undo requires valid parent_id, occurrence id and current revision; returns the updated occurrence. Negative balances after exact award reversal are provisionally allowed.
       selector:
         object:
 

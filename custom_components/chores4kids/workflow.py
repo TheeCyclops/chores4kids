@@ -268,6 +268,8 @@ class Workflow:
         old = self.data['definitions'].get(identifier)
         if payload.get('id') and not old:
             raise ValueError('chore_not_found')
+        if old and old.get('deleted_at'):
+            raise ValueError('chore_deleted')
         if old and payload.get('revision') != old['revision']:
             raise ValueError('revision_conflict')
         if old:
@@ -304,8 +306,30 @@ class Workflow:
         self.tick({})
         return definition
 
+    def delete_chore(self, payload):
+        definition = self.data['definitions'].get(text(payload.get('id')))
+        if definition is None:
+            raise ValueError('chore_not_found')
+        parent = parent_metadata(payload, 'deleted')
+        revision = integer(payload.get('revision'), 1)
+        if revision != definition['revision']:
+            raise ValueError('revision_conflict')
+        if definition.get('deleted_at'):
+            raise ValueError('chore_deleted')
+        definition.update(deleted_at=self.now().isoformat(), deleted_by=payload.get('actor_id'),
+                          enabled=False, revision=revision + 1, **parent)
+        for occurrence in self.data['occurrences'].values():
+            if occurrence['definition_id'] == definition['id'] and occurrence['status'] == 'open':
+                occurrence.update(status='cancelled', revision=occurrence['revision'] + 1)
+        return definition
+
+    def require_live_chore(self, occurrence):
+        if self.data['definitions'][occurrence['definition_id']].get('deleted_at'):
+            raise ValueError('chore_deleted')
+
     def edit_occurrence(self, payload):
         occurrence = self.data['occurrences'][payload['id']]
+        self.require_live_chore(occurrence)
         if occurrence['status'] != 'open':
             raise ValueError('occurrence_not_open')
         if payload.get('revision') != occurrence['revision']:
@@ -325,6 +349,7 @@ class Workflow:
 
     def submit_chore(self, payload):
         occurrence = self.data['occurrences'][payload['id']]
+        self.require_live_chore(occurrence)
         completer = self.child(payload['child_id']).id
         now = self.now()
         if occurrence['status'] != 'open':
@@ -346,7 +371,8 @@ class Workflow:
         if decision == 'reject':
             occurrence.setdefault('rejections', []).append(dict(completed_by=occurrence['completed_by'],
                 submitted_at=occurrence['submitted_at'], reviewed_by=payload.get('actor_id'), at=self.now().isoformat(), **parent))
-            occurrence.update(status='open', completed_by=None, submitted_at=None, **parent)
+            deleted = self.data['definitions'][occurrence['definition_id']].get('deleted_at')
+            occurrence.update(status='cancelled' if deleted else 'open', completed_by=None, submitted_at=None, **parent)
         else:
             cycle = occurrence.get('approval_cycle', 0) + 1
             key = 'chore:' + occurrence['id'] + (f':approval:{cycle}' if cycle > 1 else '')
@@ -465,6 +491,11 @@ class Workflow:
             chore_id = step.get('chore_id')
             if chore_id and chore_id not in self.data['definitions']:
                 raise ValueError('routine_chore_not_found')
+            if chore_id and self.data['definitions'][chore_id].get('deleted_at'):
+                # Existing copied steps remain independent snapshots, not new references.
+                if not old or not any(s['id'] == step.get('id') and s.get('chore_id') == chore_id
+                                      for s in old['steps']):
+                    raise ValueError('chore_deleted')
             steps.append(dict(id=text(step.get('id') or str(uuid4())), title=text(step['title']),
                               points=integer(step.get('points', 1)),
                               chore_id=chore_id,
@@ -490,6 +521,8 @@ class Workflow:
     def tick(self, payload):
         now = self.now()
         for definition in self.data['definitions'].values():
+            if definition.get('deleted_at'):
+                continue
             self.upgrade_definition(definition)
             jobs = [o for o in self.data['occurrences'].values() if o['definition_id'] == definition['id']]
             for job in jobs:
@@ -575,7 +608,7 @@ class Workflow:
         now = self.now()
         result = deepcopy(self.data)
         result['capabilities'] = {'undo_chore_approval': True, 'parent_attribution': True,
-                                  'multi_assignee_chores': True}
+                                  'multi_assignee_chores': True, 'delete_chore': True}
         for definition in result['definitions'].values():
             self.upgrade_definition(definition)
         for occurrence in result['occurrences'].values():
@@ -585,10 +618,12 @@ class Workflow:
         result.pop('ledger')
         result['eligible'] = [dict(o, overdue=instant(now) > instant(datetime.fromisoformat(o['due'])),
                                    available_to_anyone=o['assignee'] is None or instant(now) > instant(datetime.fromisoformat(o['due'])))
-                              for o in result['occurrences'].values() if o['status'] == 'open' and instant(now) >= instant(datetime.fromisoformat(o['opens_at']))]
+                              for o in result['occurrences'].values() if o['status'] == 'open'
+                              and not result['definitions'][o['definition_id']].get('deleted_at')
+                              and instant(now) >= instant(datetime.fromisoformat(o['opens_at']))]
         result['archived_task_count'] = len(self.store.tasks) if result['active'] else 0
         return result
 
 
-ACTIONS = {'activate', 'save_chore', 'edit_occurrence', 'submit_chore', 'review_chore',
+ACTIONS = {'activate', 'save_chore', 'delete_chore', 'edit_occurrence', 'submit_chore', 'review_chore',
            'undo_chore_approval', 'save_routine', 'check_step', 'review_routine', 'adjust_points', 'tick'}

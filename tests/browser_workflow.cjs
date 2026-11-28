@@ -145,11 +145,58 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
     await page.getByRole('button', { name: 'Save future schedule' }).click();
     await page.waitForFunction(() => !window.card._wfBusy && !window.card._wfEdit);
     assert.deepEqual(await page.evaluate(() => window.calls.at(-1).data.payload.assignees), ['x', 'k']);
+    await page.evaluate(() => {
+      window.card.hass.states['sensor.workflow'].attributes.capabilities.delete_chore = true;
+      window.card.requestUpdate();
+    });
+    await page.getByRole('button', { name: 'Edit future schedule', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete chore', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Select Dad or Mom' }).waitFor();
+    await page.getByLabel('Deleting parent', { exact: true }).selectOption('mom');
+    const beforeDelete = await page.evaluate(() => window.calls.length);
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.getByRole('button', { name: 'Delete chore', exact: true }).click();
+    assert.equal(await page.evaluate(() => window.calls.length), beforeDelete);
+    await page.evaluate(() => { window.failNext = true; });
+    page.once('dialog', dialog => { assert.match(dialog.message(), /Pending reviews, history, points and routine steps will be kept/); return dialog.accept(); });
+    await page.getByRole('button', { name: 'Delete chore', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Test save failure' }).waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Delete chore', exact: true }).click();
+    await page.waitForFunction(() => !window.card._wfBusy && !window.card._wfEdit);
+    const deletions = await page.evaluate(() => window.calls.slice(-2));
+    assert.equal(deletions[0].data.payload.request_id, deletions[1].data.payload.request_id);
+    assert.equal(deletions[1].data.action, 'delete_chore');
+    assert.deepEqual({ ...deletions[1].data.payload, request_id: undefined },
+      { id: 'bed', revision: 1, parent_id: 'mom', request_id: undefined });
+    await page.evaluate(() => {
+      const w = window.card.hass.states['sensor.workflow'].attributes;
+      w.definitions.bed.deleted_at = '2026-11-28T08:00:00Z';
+      w.definitions.bed.enabled = false;
+      w.definitions.bed.revision = 2;
+      w.occurrences = Object.fromEntries(['open','approved','awaiting_approval','cancelled'].map(status => [status,
+        { id: status, definition_id: 'bed', title: 'Deleted ' + status, status, original_assignee: 'x', completed_by: 'x', points: 3 }]));
+      w.eligible = [{ ...w.occurrences.open, due: '2026-11-28T08:00:00Z', available_to_anyone: true }];
+      window.card.requestUpdate();
+    });
+    assert.equal(await page.getByRole('button', { name: 'Edit future schedule', exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    assert.equal(await page.getByText(/^Deleted /).count(), 0);
+    await page.getByRole('button', { name: 'Approvals', exact: true }).click();
+    await page.getByText('Deleted awaiting_approval', { exact: false }).waitFor();
+    await page.getByRole('button', { name: 'Reject', exact: true }).click();
+    await page.waitForFunction(() => window.calls.at(-1).data.action === 'review_chore');
+    await page.getByRole('button', { name: 'Archive', exact: true }).click();
+    await page.getByText('Deleted approved', { exact: false }).waitFor();
+    await page.screenshot({ path: path.join(screenshotDir, 'chores4kids-delete-history-narrow.png'), fullPage: true });
     await page.evaluate(() => { window.card.hass.user.is_admin = false; window.card.requestUpdate(); });
     await page.waitForFunction(() => !Array.from(window.card.shadowRoot.querySelectorAll('nav button')).some(b => b.textContent === 'Library'));
+    const beforeDenied = await page.evaluate(() => window.calls.length);
+    await page.evaluate(() => window.card._deleteWorkflowChore({ id: 'bed', revision: 1, title: 'Denied' }, 'dad'));
+    assert.equal(await page.evaluate(() => window.calls.length), beforeDenied);
     assert.deepEqual(errors, []);
     assert.deepEqual(consoleErrors, []);
-    console.log('PASS: bundled card identity/content, quarterly save/retry, multi-assignment edit/retry/singleton/Anyone/absent-person preservation, ordered routine save, step submission without optimistic points, reward purchase, archive, admin controls, desktop/narrow viewport, no page/console errors.');
+    console.log('PASS: bundled card identity/content, quarterly save/retry, multi-assignment, ordered routine save, step/reward transport, archive, delete parent/confirmation/cancel/retry, deleted Library/Today filtering, pending reviews/history, admin controls, desktop/narrow viewport, no page/console errors.');
   } finally {
     await browser.close();
   }
