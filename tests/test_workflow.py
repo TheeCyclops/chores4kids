@@ -23,6 +23,8 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
 
     async def act(self, action, **payload):
         self.serial += 1
+        if action in ('review_chore', 'review_routine', 'undo_chore_approval'):
+            payload.setdefault('parent_id', 'dad')
         return await self.w.execute(action, dict(request_id=str(self.serial), **payload))
 
     async def activate(self):
@@ -115,7 +117,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         await self.chore()
         oid = self.occurrence()['id']
         await self.act('submit_chore', id=oid, child_id='d')
-        payload = dict(request_id='approval', id=oid, decision='approve')
+        payload = dict(request_id='approval', id=oid, decision='approve', parent_id='dad')
         await asyncio.gather(self.w.execute('review_chore', payload), self.w.execute('review_chore', payload))
         saved = deepcopy(self.w.data)
         self.w.data = saved
@@ -240,6 +242,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('activation', snapshot)
         self.assertNotIn('ledger', snapshot)
         self.assertNotIn('requests', snapshot)
+        self.assertEqual(snapshot['capabilities'], {'undo_chore_approval': True, 'parent_attribution': True})
 
     async def test_stale_edit_rejected(self):
         await self.activate()
@@ -273,7 +276,9 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.w.data['occurrences']), 1)
         await self.act('review_chore', id=oid, decision='approve')
         await self.act('tick')
-        self.assertEqual(len(self.w.data['occurrences']), 1)
+        self.assertEqual(len(self.w.data['occurrences']), 2)
+        self.assertEqual([o['due'][:10] for o in self.w.data['occurrences'].values()],
+                         ['2026-11-23', '2026-12-23'])
 
     async def test_routine_step_order_and_run_snapshot_survive_edits(self):
         await self.activate()
@@ -333,6 +338,291 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, 'step_not_found'):
             await self.act('check_step', run_id=self.routine_run()['id'], step_id='missing')
         self.assertEqual(self.store.children[0].points, 70)
+
+    async def approved_chore(self):
+        await self.activate()
+        await self.chore()
+        oid = self.occurrence()['id']
+        await self.act('submit_chore', id=oid, child_id='x')
+        return await self.act('review_chore', id=oid, decision='approve', actor_id='ha-admin')
+
+    async def test_undo_exact_award_and_reapproval_cycles(self):
+        approved = await self.approved_chore()
+        oid = approved['id']
+        original = deepcopy(self.w.data['ledger']['chore:' + oid])
+        self.w.data['occurrences'][oid]['points'] = 19
+        result = await self.act('undo_chore_approval', id=oid, revision=approved['revision'], parent_id='mom')
+        self.assertEqual(self.store.children[0].points, 70)
+        self.assertEqual(result['status'], 'awaiting_approval')
+        self.assertEqual((result['completed_by'], result['submitted_at']), ('x', approved['submitted_at']))
+        self.assertEqual(self.w.data['ledger']['chore:' + oid], original)
+        self.assertEqual(result['undos'][0]['original_award_key'], 'chore:' + oid)
+        self.assertEqual((result['undos'][0]['before'], result['undos'][0]['after']), (73, 70))
+        self.assertEqual(result['undone_parent_name'], 'Mom')
+        for cycle in (2, 3):
+            approved = await self.act('review_chore', id=oid, decision='approve', parent_id='mom')
+            self.assertEqual(approved['approval_ledger_key'], f'chore:{oid}:approval:{cycle}')
+            self.assertEqual(self.store.children[0].points, 89)
+            await self.act('undo_chore_approval', id=oid, revision=approved['revision'])
+            self.assertEqual(self.store.children[0].points, 70)
+        self.assertEqual(len(self.w.data['occurrences']), 1)
+        self.assertEqual(len(self.w.data['occurrences'][oid]['approvals']), 3)
+        self.assertEqual(self.store.children[0].lifetime_earned, 0)
+
+    async def test_undo_spent_award_allows_negative_preserves_rewards(self):
+        approved = await self.approved_chore()
+        await self.act('adjust_points', child_id='x', amount=-63, reason='Test balance')
+        await self.store.buy_shop_item('x', 'reward')
+        rewards = deepcopy((self.store.items, self.store.purchases))
+        await self.act('undo_chore_approval', id=approved['id'], revision=approved['revision'])
+        self.assertEqual([c.points for c in self.store.children], [-3, 25])
+        self.assertEqual((self.store.items, self.store.purchases), rewards)
+
+    async def legacy_approved_chore(self):
+        approved = await self.approved_chore()
+        oid = approved['id']
+        occurrence = self.w.data['occurrences'][oid]
+        key = 'chore:' + oid
+        # v0.1.14 wrote these fields only, with separate now() calls for the timestamps.
+        self.w.data['ledger'][key] = dict(child_id='x', points=3, kind='chore', before=70, after=73,
+            actor='ha-admin', at='2026-11-23T08:00:00.123450+00:00')
+        for name in ('approval_cycle', 'approval_ledger_key', 'approvals', 'recurrence_advanced',
+                     'approved_parent_id', 'approved_parent_name'):
+            occurrence.pop(name, None)
+        occurrence.update(approved_at='2026-11-23T08:00:00.123980+00:00', points=99)
+        self.now = self.now.replace(day=24)
+        return deepcopy(occurrence)
+
+    async def test_v0114_last_night_undo_exact_ledger_amount_and_reapprove(self):
+        approved = await self.legacy_approved_chore()
+        oid = approved['id']
+        original = deepcopy(self.w.data['ledger']['chore:' + oid])
+        child = self.store.children[0]
+        counters = (child.lifetime_earned, child.monthly_earned, child.weekly_earned)
+        rewards = deepcopy((self.store.items, self.store.purchases))
+        payload = dict(request_id='legacy-undo', id=oid, revision=approved['revision'], parent_id='mom')
+        result = await self.w.execute('undo_chore_approval', payload)
+        self.assertEqual(child.points, 70)
+        self.assertEqual((child.lifetime_earned, child.monthly_earned, child.weekly_earned), counters)
+        self.assertEqual((result['completed_by'], result['submitted_at']), ('x', approved['submitted_at']))
+        self.assertEqual(result['undos'][0]['counter_policy'], 'legacy_balance_only')
+        self.assertEqual(result['undos'][0]['earned_effects'], {})
+        self.assertEqual((result['undos'][0]['points'], result['undos'][0]['before'], result['undos'][0]['after']), (-3, 73, 70))
+        self.assertEqual(result['approvals'][0]['approved_at'], approved['approved_at'])
+        self.assertEqual(result['approvals'][0]['approved_by'], 'ha-admin')
+        self.assertEqual(self.w.data['ledger']['chore:' + oid], original)
+        self.w.data = deepcopy(self.w.data)
+        self.assertEqual(await self.w.execute('undo_chore_approval', payload), result)
+        with self.assertRaises(ValueError):
+            await self.act('undo_chore_approval', id=oid, revision=result['revision'])
+        reapproved = await self.act('review_chore', id=oid, decision='approve')
+        self.assertEqual(reapproved['approval_ledger_key'], f'chore:{oid}:approval:2')
+        self.assertEqual(self.store.children[0].points, 169)
+        await self.act('undo_chore_approval', id=oid, revision=reapproved['revision'])
+        self.assertEqual(self.store.children[0].points, 70)
+        self.assertEqual(self.store.children[0].lifetime_earned, counters[0])
+        self.assertEqual((self.store.items, self.store.purchases), rewards)
+
+    async def test_v0114_bad_ledger_or_timestamps_refused_without_changes(self):
+        approved = await self.legacy_approved_chore()
+        key = 'chore:' + approved['id']
+        original = deepcopy(self.w.data['ledger'][key])
+        for change in (None, {'kind': 'routine_bonus'}, {'child_id': 'd'}, {'points': True},
+                       {'points': 99}, {'before': '70'}, {'after': 80}, {'actor': 'other'},
+                       {'at': '2026-11-23T07:59:00+00:00'}, {'at': '2026-11-23T08:01:00+00:00'},
+                       {'at': '2026-11-23T08:00:00'}, {'at': 'bad'}, {'earned_effects': {}}):
+            with self.subTest(change=change):
+                if change is None:
+                    self.w.data['ledger'].pop(key, None)
+                else:
+                    self.w.data['ledger'][key] = {**original, **change}
+                before = deepcopy((self.w.data, self.store.children))
+                with self.assertRaisesRegex(ValueError, 'proof_required'):
+                    await self.act('undo_chore_approval', id=approved['id'], revision=approved['revision'])
+                self.assertEqual((self.w.data, self.store.children), before)
+
+    async def test_v0114_undo_save_failure_and_concurrent_retry(self):
+        approved = await self.legacy_approved_chore()
+        payload = dict(request_id='legacy-undo', id=approved['id'], revision=approved['revision'], parent_id='dad')
+        before = deepcopy((self.w.data, self.store.children))
+        self.store.async_save.side_effect = OSError('disk full')
+        with self.assertRaises(OSError):
+            await self.w.execute('undo_chore_approval', payload)
+        self.assertEqual((self.w.data, self.store.children), before)
+        async def slow_save():
+            await asyncio.sleep(0.001)
+        self.store.async_save.side_effect = slow_save
+        result = await asyncio.gather(*(self.w.execute('undo_chore_approval', payload) for _ in range(2)))
+        self.assertEqual(result[0], result[1])
+        self.assertEqual(self.store.children[0].points, 70)
+
+    async def test_undo_retries_concurrency_and_duplicate_guard(self):
+        approved = await self.approved_chore()
+        payload = dict(request_id='undo', id=approved['id'], revision=approved['revision'], parent_id='dad')
+        async def slow_save():
+            await asyncio.sleep(0.001)
+        self.store.async_save.side_effect = slow_save
+        results = await asyncio.gather(*(self.w.execute('undo_chore_approval', payload) for _ in range(2)))
+        self.assertEqual(results[0], results[1])
+        self.w.data = deepcopy(self.w.data)
+        self.assertEqual(await self.w.execute('undo_chore_approval', payload), results[0])
+        for revision in (approved['revision'], results[0]['revision']):
+            with self.assertRaises(ValueError):
+                await self.act('undo_chore_approval', id=approved['id'], revision=revision)
+        self.assertEqual(self.store.children[0].points, 70)
+        results = await asyncio.gather(*(self.act('review_chore', id=approved['id'], decision='approve')
+                                         for _ in range(2)), return_exceptions=True)
+        self.assertEqual(sum(isinstance(r, ValueError) for r in results), 1)
+        self.assertEqual(self.store.children[0].points, 73)
+        # A retry of the old undo cannot reverse the new approval cycle.
+        await self.w.execute('undo_chore_approval', payload)
+        self.assertEqual(self.store.children[0].points, 73)
+
+    async def test_distinct_concurrent_undos_only_one_wins(self):
+        approved = await self.approved_chore()
+        results = await asyncio.gather(*(self.act('undo_chore_approval', id=approved['id'],
+            revision=approved['revision']) for _ in range(2)), return_exceptions=True)
+        self.assertEqual(sum(isinstance(r, ValueError) for r in results), 1)
+        self.assertEqual(self.store.children[0].points, 70)
+
+    async def test_undo_missing_or_untrustworthy_ledger_refused_atomically(self):
+        approved = await self.approved_chore()
+        key = approved['approval_ledger_key']
+        original = deepcopy(self.w.data['ledger'][key])
+        for change in (None, {'points': 99}, {'child_id': 'd'}, {'kind': 'parent_adjustment'},
+                       {'at': 'old'}, {'actor': 'other'}, {'earned_effects': {}},
+                       {'occurrence_id': 'other'}, {'approval_cycle': 99}):
+            with self.subTest(change=change):
+                if change is None:
+                    self.w.data['ledger'].pop(key, None)
+                else:
+                    self.w.data['ledger'][key] = {**original, **change}
+                before = deepcopy(self.w.data)
+                with self.assertRaisesRegex(ValueError, 'proof_required'):
+                    await self.act('undo_chore_approval', id=approved['id'], revision=approved['revision'])
+                self.assertEqual(self.w.data, before)
+                self.assertEqual(self.store.children[0].points, 73)
+
+    async def test_failed_undo_and_reapproval_save_roll_back_all_state(self):
+        approved = await self.approved_chore()
+        payload = dict(request_id='undo-save', id=approved['id'], revision=approved['revision'], parent_id='dad')
+        before = deepcopy((self.w.data, self.store.children))
+        self.store.async_save.side_effect = OSError('disk full')
+        with self.assertRaises(OSError):
+            await self.w.execute('undo_chore_approval', payload)
+        self.assertEqual((self.w.data, self.store.children), before)
+        self.store.async_save.side_effect = None
+        await self.w.execute('undo_chore_approval', payload)
+        before = deepcopy((self.w.data, self.store.children))
+        self.store.async_save.side_effect = OSError('disk full')
+        with self.assertRaises(OSError):
+            await self.act('review_chore', id=approved['id'], decision='approve')
+        self.assertEqual((self.w.data, self.store.children), before)
+
+    async def test_undo_does_not_reset_new_period_counters(self):
+        approved = await self.approved_chore()
+        child = self.store.children[0]
+        child.last_earned_month, child.last_earned_week = '2099-01', '2099-W01'
+        child.monthly_earned, child.weekly_earned = 40, 20
+        await self.act('undo_chore_approval', id=approved['id'], revision=approved['revision'])
+        self.assertEqual((child.lifetime_earned, child.monthly_earned, child.weekly_earned), (0, 40, 20))
+
+    async def test_undo_concurrent_purchase_preserves_both_transactions(self):
+        approved = await self.approved_chore()
+        async def slow_save():
+            await asyncio.sleep(0.001)
+        self.store.async_save.side_effect = slow_save
+        await asyncio.gather(self.act('undo_chore_approval', id=approved['id'], revision=approved['revision']),
+                             self.store.buy_shop_item('x', 'reward'))
+        self.assertEqual(self.store.children[0].points, 60)
+        self.assertEqual(len(self.store.purchases), 2)
+
+    async def test_failed_midnight_approval_restores_new_occurrence_and_cursor(self):
+        await self.activate()
+        await self.chore()
+        oid = self.occurrence()['id']
+        await self.act('submit_chore', id=oid, child_id='x')
+        self.now = self.now.replace(day=24, hour=0)
+        before = deepcopy((self.w.data, self.store.children))
+        self.store.async_save.side_effect = OSError('disk full')
+        with self.assertRaises(OSError):
+            await self.act('review_chore', id=oid, decision='approve')
+        self.assertEqual((self.w.data, self.store.children), before)
+        self.store.async_save.side_effect = None
+        await self.act('review_chore', id=oid, decision='approve')
+        self.assertEqual(len(self.w.data['occurrences']), 2)
+
+    async def test_friday_approval_on_saturday_waits_for_monday(self):
+        await self.activate()
+        await self.chore(schedule={**self.schedule(), 'unit': 'weeks', 'weekdays': [0, 4]})
+        oid = self.occurrence()['id']
+        self.now = self.now.replace(day=27)
+        await self.act('submit_chore', id=oid, child_id='x')
+        self.now = self.now.replace(day=28, hour=0)
+        await self.act('review_chore', id=oid, decision='approve')
+        self.assertEqual(next(iter(self.w.data['definitions'].values()))['next_due'], '2026-11-30')
+        self.assertEqual(len(self.w.data['occurrences']), 1)
+        self.now = self.now.replace(day=30)
+        await self.act('tick')
+        self.assertEqual(len(self.w.data['occurrences']), 2)
+
+    async def test_midnight_approval_preserves_today_and_later_occurrence(self):
+        await self.activate()
+        await self.chore()
+        oid = self.occurrence()['id']
+        await self.act('submit_chore', id=oid, child_id='x')
+        self.now = self.now.replace(day=24, hour=0, minute=1)
+        approved = await self.act('review_chore', id=oid, decision='approve')
+        later = next(o for o in self.w.data['occurrences'].values() if o['id'] != oid)
+        self.assertEqual(later['due'][:10], '2026-11-24')
+        await self.act('submit_chore', id=later['id'], child_id='x')
+        await self.act('review_chore', id=later['id'], decision='approve')
+        definition_before = deepcopy(self.w.data['definitions'])
+        later_before = deepcopy(self.w.data['occurrences'][later['id']])
+        await self.act('undo_chore_approval', id=oid, revision=approved['revision'])
+        await self.act('review_chore', id=oid, decision='approve')
+        await self.act('tick')
+        self.assertEqual(self.w.data['definitions'], definition_before)
+        self.assertEqual(self.w.data['occurrences'][later['id']], later_before)
+        self.assertEqual(len(self.w.data['occurrences']), 2)
+
+    async def test_weekend_backlog_advances_to_selected_today(self):
+        await self.activate()
+        await self.chore(schedule={**self.schedule(), 'unit': 'weeks', 'weekdays': [0, 4]})
+        oid = self.occurrence()['id']
+        await self.act('submit_chore', id=oid, child_id='x')
+        self.now = self.now.replace(day=30, hour=0)
+        await self.act('review_chore', id=oid, decision='approve')
+        self.assertEqual([o['due'][:10] for o in self.w.data['occurrences'].values()],
+                         ['2026-11-23', '2026-11-30'])
+
+    async def test_completion_midnight_uses_submitted_day(self):
+        await self.activate()
+        await self.chore(schedule={**self.schedule(), 'basis': 'completion'})
+        oid = self.occurrence()['id']
+        self.now = self.now.replace(day=24)
+        await self.act('submit_chore', id=oid, child_id='x')
+        self.now = self.now.replace(day=25, hour=0)
+        await self.act('review_chore', id=oid, decision='approve')
+        self.assertEqual([o['due'][:10] for o in self.w.data['occurrences'].values()],
+                         ['2026-11-23', '2026-11-25'])
+
+    async def test_parent_metadata_is_canonical_and_required(self):
+        approved = await self.approved_chore()
+        self.assertEqual((approved['approved_parent_id'], approved['approved_parent_name']), ('dad', 'Dad'))
+        for parent in (None, 'Dad', 'child', []):
+            with self.assertRaisesRegex(ValueError, 'invalid_parent_id'):
+                await self.act('undo_chore_approval', id=approved['id'], revision=approved['revision'], parent_id=parent)
+        await self.act('undo_chore_approval', id=approved['id'], revision=approved['revision'])
+        rejected = await self.act('review_chore', id=approved['id'], decision='reject', parent_id='mom', reviewed_parent_name='Fake')
+        self.assertEqual(rejected['rejections'][0]['reviewed_parent_name'], 'Mom')
+        await self.routine()
+        run = self.routine_run()
+        for step in ('a', 'b'):
+            await self.act('check_step', run_id=run['id'], step_id=step)
+        reviewed = await self.act('review_routine', run_id=run['id'], decision='approve', parent_id='mom')
+        self.assertEqual(reviewed['reviewed_parent_name'], 'Mom')
+        self.assertEqual(self.w.data['ledger']['bonus:' + run['id']]['reviewed_parent_id'], 'mom')
 
     async def test_weekday_selection_and_once_completion(self):
         from datetime import date

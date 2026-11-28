@@ -409,6 +409,7 @@ workflow_action:
             - edit_occurrence
             - submit_chore
             - review_chore
+            - undo_chore_approval
             - save_routine
             - check_step
             - review_routine
@@ -416,6 +417,7 @@ workflow_action:
             - tick
     payload:
       required: true
+      description: All actions require request_id. Chore/routine reviews accept optional parent_id (dad or mom); omission records Unknown, explicit invalid values reject. Undo requires valid parent_id, occurrence id and current revision; returns the updated occurrence. Negative balances after exact award reversal are provisionally allowed.
       selector:
         object:
 

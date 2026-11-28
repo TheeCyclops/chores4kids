@@ -1,8 +1,22 @@
 # Chores4Kids progress
 
-Updated 2026-11-22. Published baseline is `cd9aa2d` (`v0.1.14`), including opt-in workflow-v2. HACS Validation, hassfest and release ZIP packaging pass. The last user-reported installed custom-fork version remains `0.1.13`; installation/activation of the new release is not claimed.
+Updated 2026-11-28. Published baseline is `cd9aa2d` (`v0.1.14`), including opt-in workflow-v2. HACS Validation, hassfest and release ZIP packaging pass. The user reports updating and using workflow chores/approvals; the installed version was not independently read in this task.
 
 ## Current state
+
+- 2026-11-28 backend implementation: audited `undo_chore_approval`,
+  per-cycle reapproval awards, exact reversal/counter proof, optional named parent
+  review attribution (required for undo) and snapshot capability flags. Native HA
+  admin reviews retain compatibility with Unknown attribution when omitted;
+  explicitly invalid parent IDs reject. Calendar/completion recurrence
+  keeps eligible due-today jobs after midnight, skips older backlog, and promptly
+  reconciles openings without rewinding later occurrences on undo. Negative
+  balances remain provisional; trusted v0.1.14 awards support audited balance-only
+  reversal without guessing earned counters. Missing/inconsistent ledgers refuse undo.
+  See [API contract](WORKFLOW_V2.md). The sibling MagicMirror implementation adds
+  named login and protected undo. Normal source delivery is separate from release,
+  installation, activation or live HA access; none of those occurred here.
+  Local checks recorded below.
 
 - 2026-11-22 release published: [v0.1.14](https://github.com/TheeCyclops/chores4kids/releases/tag/v0.1.14) at `cd9aa2d`, with `chores4kids.zip` attached. Downloaded ZIP inspected in memory: manifest 0.1.14, workflow modules and bundled card match tested source after JSON-format/newline normalization. HACS Validation, hassfest, ZIP packaging and release automation all passed. See [release notes](releases/v0.1.14.md). No installation, live balance capture, activation or restart performed.
 
@@ -15,6 +29,18 @@ Updated 2026-11-22. Published baseline is `cd9aa2d` (`v0.1.14`), including opt-i
 - Shared reward points and longer parent unlock are planned for the next Chores page pass; no accounting or authorization changes made.
 
 ## Documentation checkpoint
+
+Backend undo/scheduling local validation (2026-11-28): 68 in-memory backend tests
+pass, including exact reversal, repeated approval cycles, HA reauthorization,
+named-parent assertions, retries/restart, missing/corrupt ledger refusal,
+save rollback, concurrent undo/purchase, spent points, retained future occurrences,
+midnight due-today and selected-weekday/weekend recurrence, native unattributed
+chore/routine approval/rejection, explicit invalid parent rejection, and realistic
+v0.1.14 ledger timestamps/mutable points/rollback/retry. Python AST, service
+YAML/action selector, changed Markdown lint and whitespace checks pass. These checks do not
+establish installed HA or MagicMirror acceptance. Negative balance policy still
+needs user confirmation; legacy balance-only undo deliberately preserves earned
+statistics and records that policy in its audit. No native card changes needed.
 
 Workflow-v2 local validation (2026-11-22): 46 in-memory backend tests pass,
 including backup integrity, admin boundary, restart, failed-save rollback,

@@ -1,5 +1,6 @@
 """Verify the private-backup gate and HA administrator boundary with HA stubs."""
 from copy import deepcopy
+from datetime import datetime, timezone
 import importlib
 import sys
 import types
@@ -89,6 +90,120 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
             await self.handlers['prepare_workflow'](self.call())
         with self.assertRaisesRegex(RuntimeError, 'admin_required'):
             await self.handlers['workflow_action'](self.call(dict(action='review_chore', payload={})))
+
+    async def test_undo_service_admin_reauthorization_actor_and_parent(self):
+        self.store.workflow.data['active'] = True
+        action = self.handlers['workflow_action']
+        serial = 0
+        async def invoke(command, **payload):
+            nonlocal serial
+            serial += 1
+            return (await action(self.call(dict(action=command, payload=dict(request_id=str(serial), **payload)))))['result']
+        await invoke('save_chore', title='Test', points=3,
+                     schedule=dict(anchor='2026-10-01', due_time='08:00', once=True))
+        oid = next(iter(self.store.workflow.data['occurrences']))
+        await invoke('submit_chore', id=oid, child_id='x')
+        with self.assertRaisesRegex(RuntimeError, 'invalid_parent_id'):
+            await invoke('review_chore', id=oid, decision='approve', parent_id=None)
+        approved = await invoke('review_chore', id=oid, decision='approve', parent_id='mom',
+                                actor_id='forged', approved_parent_name='Forged')
+        self.assertEqual((approved['approved_by'], approved['approved_parent_name']), ('admin', 'Mom'))
+        with self.assertRaisesRegex(RuntimeError, 'invalid_parent_id'):
+            await invoke('undo_chore_approval', id=oid, revision=approved['revision'])
+        data = dict(action='undo_chore_approval', payload=dict(request_id='undo-service', id=oid,
+                    revision=approved['revision'], parent_id='dad', actor_id='forged', undone_parent_name='Forged'))
+        result = await action(self.call(data))
+        self.assertEqual((result['result']['undone_by'], result['result']['undone_parent_name']), ('admin', 'Dad'))
+        self.assertIn('undo_chore_approval', self.services.PARENT_ACTIONS)
+        self.hass.auth.async_get_user.return_value.is_admin = False
+        # Retried receipts must not bypass current HA authorization.
+        with self.assertRaisesRegex(RuntimeError, 'admin_required'):
+            await action(self.call(data))
+        with self.assertRaisesRegex(RuntimeError, 'admin_required'):
+            await action(self.call(data, user=None))
+        self.assertEqual(self.store.children[0].points, 83)
+
+    async def native_review_fixture(self, routine=False):
+        w = self.store.workflow
+        w.data['active'] = True
+        w.now = lambda: datetime(2026, 11, 23, 8, tzinfo=timezone.utc)
+        async def execute(command, **payload):
+            return await w.execute(command, dict(request_id='fixture-' + str(len(w.data['requests'])), **payload))
+        if routine:
+            definition = await execute('save_routine', title='Native routine', people=['x'], weekdays=[0],
+                start_time='06:00', finish_time='09:00', bonus=5, steps=[dict(id='a', title='Step', points=1)])
+            run = next(r for r in w.data['runs'].values() if r['routine_id'] == definition['id'])
+            await execute('check_step', run_id=run['id'], step_id='a')
+            return 'review_routine', {'run_id': run['id']}
+        definition = await execute('save_chore', title='Native chore', points=3,
+                                  schedule=dict(anchor='2026-11-23', due_time='08:00', once=True))
+        occurrence = next(o for o in w.data['occurrences'].values() if o['definition_id'] == definition['id'])
+        await execute('submit_chore', id=occurrence['id'], child_id='x')
+        return 'review_chore', {'id': occurrence['id']}
+
+    async def test_native_legacy_chore_approve_and_reject_without_parent(self):
+        for decision in ('approve', 'reject'):
+            command, identifier = await self.native_review_fixture()
+            before = self.store.children[0].points
+            result = (await self.handlers['workflow_action'](self.call(dict(action=command, payload=dict(
+                request_id=decision, decision=decision, actor_id='forged',
+                approved_parent_name='Dad', reviewed_parent_name='Mom', **identifier)))))['result']
+            prefix = 'approved' if decision == 'approve' else 'reviewed'
+            self.assertIsNone(result[prefix + '_parent_id'])
+            self.assertEqual(result[prefix + '_parent_name'], 'Unknown')
+            self.assertEqual(self.store.children[0].points, before + (3 if decision == 'approve' else 0))
+            if decision == 'approve':
+                self.assertEqual(result['approved_by'], 'admin')
+                self.assertIsNone(self.store.workflow.data['ledger'][result['approval_ledger_key']]['approved_parent_id'])
+            else:
+                self.assertEqual(result['rejections'][0]['reviewed_by'], 'admin')
+
+    async def test_native_legacy_routine_approve_and_reject_without_parent(self):
+        for decision in ('approve', 'reject'):
+            command, identifier = await self.native_review_fixture(routine=True)
+            before = self.store.children[0].points
+            result = (await self.handlers['workflow_action'](self.call(dict(action=command, payload=dict(
+                request_id=decision, decision=decision, reviewed_parent_name='Dad', **identifier)))))['result']
+            self.assertEqual((result['reviewed_parent_id'], result['reviewed_parent_name'], result['reviewed_by']),
+                             (None, 'Unknown', 'admin'))
+            self.assertEqual(self.store.children[0].points, before + (5 if decision == 'approve' else 0))
+            if decision == 'approve':
+                self.assertIsNone(self.store.workflow.data['ledger']['bonus:' + result['id']]['reviewed_parent_id'])
+
+    async def test_optional_review_attribution_rejects_explicit_invalid_parent_and_non_admin(self):
+        for routine in (False, True):
+            command, identifier = await self.native_review_fixture(routine=routine)
+            before = deepcopy((self.store.workflow.data, self.store.children))
+            for decision in ('approve', 'reject'):
+                for parent in (None, '', 'Dad', 'child', [], 1):
+                    with self.subTest(command=command, decision=decision, parent=parent):
+                        with self.assertRaisesRegex(RuntimeError, 'invalid_parent_id'):
+                            await self.handlers['workflow_action'](self.call(dict(action=command, payload=dict(
+                                request_id='invalid', decision=decision, parent_id=parent, **identifier))))
+                        self.assertEqual((self.store.workflow.data, self.store.children), before)
+            self.hass.auth.async_get_user.return_value.is_admin = False
+            with self.assertRaisesRegex(RuntimeError, 'admin_required'):
+                await self.handlers['workflow_action'](self.call(dict(action=command, payload=dict(
+                    request_id='not-admin', decision='approve', **identifier))))
+            self.hass.auth.async_get_user.return_value.is_admin = True
+
+    async def test_persisted_undo_cycle_and_retry_survive_reload(self):
+        self.store.workflow.data['active'] = True
+        w = self.store.workflow
+        await w.execute('save_chore', dict(request_id='create', title='Test', points=3,
+                        schedule=dict(anchor='2026-10-01', due_time='08:00', once=True)))
+        oid = next(iter(w.data['occurrences']))
+        await w.execute('submit_chore', dict(request_id='submit', id=oid, child_id='x'))
+        approved = await w.execute('review_chore', dict(request_id='approve', id=oid, decision='approve', parent_id='dad'))
+        undo = dict(request_id='undo', id=oid, revision=approved['revision'], parent_id='mom')
+        result = await w.execute('undo_chore_approval', undo)
+        fresh = storage.KidsChoresStore(None)
+        fresh._store = self.store._store
+        await fresh.async_load()
+        self.assertEqual(await fresh.workflow.execute('undo_chore_approval', undo), result)
+        await fresh.workflow.execute('review_chore', dict(request_id='reapprove', id=oid, decision='approve', parent_id='mom'))
+        self.assertEqual(fresh.children[0].points, 86)
+        self.assertEqual(len(fresh.workflow.data['ledger']), 3)
 
     async def test_unverified_caller_flag_cannot_activate(self):
         with self.assertRaisesRegex(RuntimeError, 'backup_required'):

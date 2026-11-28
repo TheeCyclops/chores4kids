@@ -78,6 +78,21 @@ def instant(value):
     return value.astimezone(timezone.utc)
 
 
+def parent_metadata(payload, prefix, required=True):
+    names = {'dad': 'Dad', 'mom': 'Mom'}
+    if not required and 'parent_id' not in payload:
+        return {prefix + '_parent_id': None, prefix + '_parent_name': 'Unknown'}
+    parent = payload.get('parent_id')
+    if not isinstance(parent, str) or parent not in names:
+        raise ValueError('invalid_parent_id')
+    return {prefix + '_parent_id': parent, prefix + '_parent_name': names[parent]}
+
+
+def reversal_balance(balance, amount):
+    """Provisional policy: spent awards may leave a negative spendable balance."""
+    return balance - amount
+
+
 def advance(day, schedule):
     """Advance from an anchor, preserving month-end intent without date drift."""
     every = schedule['every']
@@ -164,7 +179,9 @@ class Workflow:
         before = child.points
         self.store._add_earned_points(child, points)
         self.data['ledger'][key] = dict(child_id=child_id, points=points, kind=kind,
-                                        before=before, after=child.points, actor=actor, at=self.now().isoformat())
+            before=before, after=child.points, actor=actor, at=self.now().isoformat(),
+            earned_effects={name: points for name in ('lifetime_earned', 'monthly_earned', 'weekly_earned')},
+            earned_month=child.last_earned_month, earned_week=child.last_earned_week)
 
     async def execute(self, action, payload):
         """Atomic in memory and persisted in one save; failed saves restore state."""
@@ -268,29 +285,108 @@ class Workflow:
 
     def review_chore(self, payload):
         occurrence = self.data['occurrences'][payload['id']]
+        parent = parent_metadata(payload, 'approved' if payload['decision'] == 'approve' else 'reviewed', required=False)
         decision = payload['decision']
         if occurrence['status'] != 'awaiting_approval' or decision not in ('approve', 'reject'):
             raise ValueError('invalid_review')
         if decision == 'reject':
             occurrence.setdefault('rejections', []).append(dict(completed_by=occurrence['completed_by'],
-                submitted_at=occurrence['submitted_at'], reviewed_by=payload.get('actor_id'), at=self.now().isoformat()))
-            occurrence.update(status='open', completed_by=None, submitted_at=None)
+                submitted_at=occurrence['submitted_at'], reviewed_by=payload.get('actor_id'), at=self.now().isoformat(), **parent))
+            occurrence.update(status='open', completed_by=None, submitted_at=None, **parent)
         else:
-            self.award('chore:' + occurrence['id'], occurrence['completed_by'], occurrence['points'], 'chore', payload.get('actor_id'))
-            occurrence.update(status='approved', approved_at=self.now().isoformat(), approved_by=payload.get('actor_id'))
-            definition = self.data['definitions'][occurrence['definition_id']]
-            schedule = definition['schedule']
-            if schedule['once']:
+            cycle = occurrence.get('approval_cycle', 0) + 1
+            key = 'chore:' + occurrence['id'] + (f':approval:{cycle}' if cycle > 1 else '')
+            if key in self.data['ledger']:
+                raise ValueError('approval_award_already_exists')
+            self.award(key, occurrence['completed_by'], occurrence['points'], 'chore', payload.get('actor_id'))
+            self.data['ledger'][key].update(occurrence_id=occurrence['id'], approval_cycle=cycle, **parent)
+            occurrence.update(status='approved', approved_at=self.data['ledger'][key]['at'], approved_by=payload.get('actor_id'),
+                              approval_cycle=cycle, approval_ledger_key=key, **parent)
+            occurrence.setdefault('approvals', []).append(dict(award_key=key, cycle=cycle,
+                approved_at=occurrence['approved_at'], approved_by=payload.get('actor_id'), **parent))
+            if not occurrence.get('recurrence_advanced'):
+                definition = self.data['definitions'][occurrence['definition_id']]
+                schedule = definition['schedule']
                 day = None
-            else:
-                completed = datetime.fromisoformat(occurrence['submitted_at']).astimezone(self.now().tzinfo).date()
-                day = self.next_day(schedule, self.now().date(), completed)
-                interval = dict(schedule, anchor=completed.isoformat()) if schedule['basis'] == 'completion' else schedule
-                # An old completion awaiting approval must not regenerate a backlog.
-                while day is not None and day <= self.now().date():
-                    day = advance(day, interval)
-            definition['next_due'] = day.isoformat() if day else None
+                if not schedule['once']:
+                    completed = datetime.fromisoformat(occurrence['submitted_at']).astimezone(self.now().tzinfo).date()
+                    due_day = datetime.fromisoformat(occurrence['due']).astimezone(self.now().tzinfo).date()
+                    day = self.next_day(schedule, due_day, completed)
+                    interval = dict(schedule, anchor=completed.isoformat()) if schedule['basis'] == 'completion' else schedule
+                    # Keep today's recurrence, but never recreate elapsed backlog.
+                    while day < self.now().date():
+                        day = self.next_day(interval, day)
+                definition['next_due'] = day.isoformat() if day else None
+                occurrence['recurrence_advanced'] = True
         occurrence['revision'] += 1
+        if decision == 'approve':
+            self.tick({})
+        return occurrence
+
+    def undo_chore_approval(self, payload):
+        occurrence = self.data['occurrences'][text(payload.get('id'))]
+        parent = parent_metadata(payload, 'undone')
+        if integer(payload.get('revision'), 1) != occurrence['revision']:
+            raise ValueError('revision_conflict')
+        if occurrence['status'] != 'approved':
+            raise ValueError('invalid_undo_approval')
+        cycle = occurrence.get('approval_cycle', 1)
+        key = occurrence.get('approval_ledger_key', 'chore:' + occurrence['id'])
+        award = self.data['ledger'].get(key)
+        # Legacy awards prove the balance delta, but not historical counter effects.
+        legacy = ('approval_cycle' not in occurrence and 'approval_ledger_key' not in occurrence and
+                  isinstance(award, dict) and not any(name in award for name in
+                      ('occurrence_id', 'approval_cycle', 'earned_effects', 'earned_month', 'earned_week')))
+        expected_key = 'chore:' + occurrence['id'] + (f':approval:{cycle}' if cycle != 1 else '')
+        if (type(cycle) is not int or cycle < 1 or key != expected_key or
+                not isinstance(award, dict) or award.get('kind') != 'chore' or
+                award.get('child_id') != occurrence['completed_by'] or
+                type(award.get('points')) is not int or award['points'] < 0 or
+                type(award.get('before')) is not int or type(award.get('after')) is not int or
+                award['after'] - award['before'] != award['points'] or
+                occurrence.get('approved_by') is not None and award.get('actor') != occurrence['approved_by']):
+            raise ValueError('undo_award_proof_required')
+        try:
+            times = [datetime.fromisoformat(value) for value in
+                     (occurrence['submitted_at'], award['at'], occurrence['approved_at'])]
+            if any(value.tzinfo is None for value in times) or not (
+                    instant(times[0]) <= instant(times[1]) <= instant(times[2]) <= instant(self.now())):
+                raise ValueError('invalid_approval_timestamps')
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError('undo_award_proof_required') from error
+        if not legacy and (award.get('occurrence_id') != occurrence['id'] or
+                award.get('approval_cycle') != cycle or award.get('actor') != occurrence.get('approved_by') or
+                award.get('earned_effects') != {name: award['points'] for name in
+                    ('lifetime_earned', 'monthly_earned', 'weekly_earned')} or
+                not isinstance(award.get('earned_month'), str) or not isinstance(award.get('earned_week'), str)):
+            raise ValueError('undo_award_proof_required')
+        reversal_key = 'reversal:' + key
+        if reversal_key in self.data['ledger']:
+            raise ValueError('approval_already_reversed')
+        child = self.child(award['child_id'])
+        before = child.points
+        child.points = reversal_balance(before, award['points'])
+        effects = {}
+        for name, amount in ({} if legacy else award['earned_effects']).items():
+            if (name == 'lifetime_earned' or
+                    name == 'monthly_earned' and child.last_earned_month == award['earned_month'] or
+                    name == 'weekly_earned' and child.last_earned_week == award['earned_week']):
+                effects[name] = -amount
+                setattr(child, name, getattr(child, name) - amount)
+        audit = dict(child_id=child.id, points=-award['points'], kind='chore_approval_reversal',
+            before=before, after=child.points, original_award_key=key, occurrence_id=occurrence['id'],
+            actor=payload.get('actor_id'), at=self.now().isoformat(), earned_effects=effects,
+            counter_policy='legacy_balance_only' if legacy else 'recorded_effects', **parent)
+        self.data['ledger'][reversal_key] = audit
+        if legacy:
+            occurrence.setdefault('approvals', []).append(dict(award_key=key, cycle=1,
+                approved_at=occurrence['approved_at'], approved_by=occurrence.get('approved_by'),
+                approved_parent_id=occurrence.get('approved_parent_id'),
+                approved_parent_name=occurrence.get('approved_parent_name', 'Unknown')))
+        occurrence.setdefault('undos', []).append(dict(audit, reversal_key=reversal_key))
+        occurrence.update(status='awaiting_approval', revision=occurrence['revision'] + 1,
+                          undone_at=audit['at'], undone_by=payload.get('actor_id'),
+                          recurrence_advanced=True, approval_cycle=occurrence.get('approval_cycle', 1), **parent)
         return occurrence
 
     def save_routine(self, payload):
@@ -385,15 +481,18 @@ class Workflow:
 
     def review_routine(self, payload):
         run = self.data['runs'][payload['run_id']]
+        parent = parent_metadata(payload, 'reviewed', required=False)
         if run['bonus_status'] != 'awaiting_approval' or payload['decision'] not in ('approve', 'reject'):
             raise ValueError('invalid_review')
         if payload['decision'] == 'approve':
             self.award('bonus:' + run['id'], run['child_id'], run['bonus'], 'routine_bonus', payload.get('actor_id'))
+            self.data['ledger']['bonus:' + run['id']].update(parent)
             run['bonus_status'] = 'approved'
         else:
             run['bonus_status'] = 'rejected'
         run['reviewed_by'] = payload.get('actor_id')
         run['reviewed_at'] = self.now().isoformat()
+        run.update(parent)
         return run
 
     def adjust_points(self, payload):
@@ -410,6 +509,7 @@ class Workflow:
     def snapshot(self):
         now = self.now()
         result = deepcopy(self.data)
+        result['capabilities'] = {'undo_chore_approval': True, 'parent_attribution': True}
         result.pop('requests')
         result.pop('activation')
         result.pop('ledger')
@@ -421,4 +521,4 @@ class Workflow:
 
 
 ACTIONS = {'activate', 'save_chore', 'edit_occurrence', 'submit_chore', 'review_chore',
-           'save_routine', 'check_step', 'review_routine', 'adjust_points', 'tick'}
+           'undo_chore_approval', 'save_routine', 'check_step', 'review_routine', 'adjust_points', 'tick'}

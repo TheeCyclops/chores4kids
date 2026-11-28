@@ -46,6 +46,9 @@ actual entity ID; do not assume an HA-generated slug. Its attributes include
 `schema_version`, `active`, `definitions`, `occurrences`, `routines`, `runs`,
 `eligible`, and `archived_task_count`. Private activation snapshots, request
 receipts and award ledger are excluded. Point and shop sensor IDs stay unchanged.
+Snapshots now include `capabilities: {undo_chore_approval: true,
+parent_attribution: true}`. Consumers must check these flags (missing means
+unsupported) before showing Undo or sending named-parent review payloads.
 
 Use `chores4kids.workflow_action` with `action` and `payload`. Every payload needs
 a unique `request_id`; reuse it for a retry of the identical operation. Responses
@@ -57,10 +60,11 @@ conflict. State and award-key checks also stop duplicate awards with new IDs.
 | `save_chore` | `title`, `schedule`; optional `id` + current `revision` for edits, `description`, `points`, `assignee` (person ID or null), `categories` (ID list), `enabled` |
 | `edit_occurrence` | `id`, current `revision`; optional `assignee`, offset-aware ISO `due` |
 | `submit_chore` | `id` (occurrence), `child_id` (actual completer) |
-| `review_chore` | `id`, `decision`: `approve` or `reject` |
+| `review_chore` | `id`, `decision`: `approve` or `reject`; optional `parent_id`: `dad` or `mom` |
+| `undo_chore_approval` | `id` (approved occurrence), current integer `revision`, `parent_id`: `dad` or `mom` |
 | `save_routine` | `title`, `people` (IDs), `weekdays` (0=Monday), `start_time`, `finish_time`, ordered `steps`, `bonus`; optional `id` + `revision`, `enabled` |
 | `check_step` | `run_id`, `step_id`; no uncheck operation |
-| `review_routine` | `run_id`, `decision`: `approve` or `reject` |
+| `review_routine` | `run_id`, `decision`: `approve` or `reject`; optional `parent_id`: `dad` or `mom` |
 | `adjust_points` | `child_id`, signed integer `amount`, mandatory `reason` |
 | `tick` | No extra fields; scheduler reconciliation |
 
@@ -69,6 +73,21 @@ administrator at the service boundary. Completing users select a household
 person; this is not per-person authentication. MagicMirror must continue enforcing
 its parent gate before issuing admin actions through its trusted HA connection.
 No token or PIN enters the sensor payload.
+
+Undo requires named parent attribution. Chore/routine reviews retain compatibility
+with native HA admin clients: omitting `parent_id` records a null parent ID and
+`Unknown` name, never an inferred Dad/Mom. Explicit invalid values (including
+null or empty values) reject the review. When supplied, the backend validates
+`parent_id` and derives canonical `Dad`/`Mom` names; caller
+name fields are ignored. Approval records and awards carry `approved_parent_id`
+and `approved_parent_name`; chore rejections and routine reviews carry
+`reviewed_parent_id`/`reviewed_parent_name` (including routine bonus ledger).
+Undo records and reversal ledger carry `undone_parent_id`/`undone_parent_name`.
+HA context supplies `actor_id`, overriding any caller value, independently of
+named parent attribution. MagicMirror must authorize the named parent's session
+server-side and require named identity itself; HA validates the caller's current
+admin rights even on retries. Native HA admin card reviews continue working
+without card changes. Capability flags remain unchanged.
 
 Schedule example:
 
@@ -95,9 +114,13 @@ times using the first occurrence. Month-end intervals preserve the anchor day,
 clamped when necessary; quarterly is three calendar months.
 
 An overdue or awaiting-approval occurrence blocks all further copies of its
-schedule. Approved jobs advance to the next future date, skipping backlog. A
+schedule. Approved calendar jobs advance from the occurrence's due day, keeping
+today if eligible and skipping only dates earlier than today. A
 completion-based interval uses the submission date, not the approval date; if
-approval misses several intervals, those elapsed intervals are skipped. Editing
+approval misses several intervals, dates earlier than today are skipped while
+preserving selected weekdays and month-end anchors. Approval reconciles openings
+immediately through the existing tick guard; future opening windows still wait.
+Editing
 a definition changes future occurrences only. Occurrence edits preserve original
 ownership and require the current revision; pending/approved jobs cannot be edited.
 The existing startup/midnight/five-minute watchdog reconciles new openings and
@@ -108,6 +131,54 @@ the same occurrence. An owner can submit an open job; another person must wait
 until strictly past its deadline. Unassigned jobs are available from their opening
 time. Original assignee and actual completer remain separate. Only approval awards
 the snapshotted points to the completer. Pending jobs cannot be stolen.
+
+### Audited approval undo
+
+`undo_chore_approval` returns the same `result` occurrence shape as a review,
+now `awaiting_approval` with an incremented revision. It retains the original
+submission/completer, ownership, prior approvals/rejections and original ledger.
+`approvals` and `undos` are append-only occurrence audit arrays. Approval advances
+recurrence once; undo/reapproval never rewind that cursor or delete/duplicate
+later occurrences, even if those have already been submitted or approved.
+
+The first approval retains ledger key `chore:<occurrenceID>`. Further cycles use
+`chore:<occurrenceID>:approval:<cycle>`; the occurrence records `approval_cycle`
+and `approval_ledger_key`. Each reversal uses `reversal:<originalAwardKey>` and
+records `original_award_key`, exact negative awarded amount, before/after balance,
+HA actor, timestamp and named parent. Reapproval awards once per new cycle.
+Undo never reads mutable chore points to determine the reversal amount.
+Earned counters reverse the award's recorded effects, touching monthly/weekly
+counters only if they still represent that award's period.
+
+Proof must include matching child, chore award kind, integer amount/balances,
+exact balance arithmetic and matching HA actor if the occurrence records one.
+Offset-aware timestamps must satisfy submission <= award <= approval <= now;
+award and approval timestamps may differ because v0.1.14 called the clock twice.
+Missing/inconsistent proof returns `undo_award_proof_required` without changes.
+New-cycle awards additionally require matching occurrence/cycle and recorded
+counter effects. Partially missing new proof cannot fall back to legacy handling.
+
+Existing v0.1.14 approvals are supported using their original
+`chore:<occurrenceID>` ledger key without requiring new occurrence/cycle/counter
+fields. Their reversal explicitly records `counter_policy: legacy_balance_only`
+and empty `earned_effects`: spendable balance reverses the exact stored award,
+but lifetime/monthly/weekly earned totals are left unchanged, because historical
+period effects cannot be proved. No counters are guessed or reset. The original
+approval is retained in the occurrence audit before reapproval. Subsequent
+reapprovals earn normally; their reversals use `counter_policy: recorded_effects`.
+Thus legacy earned statistics can still include a reversed historical award;
+this conservative counter policy is explicit in both ledger and undo history.
+
+Stale revisions return `revision_conflict`; non-approved occurrences reject undo.
+Retry an identical payload with the same `request_id` for its saved response,
+even after reapproval; a new request ID cannot undo an already-undone cycle.
+The receipt, ledger, occurrence, balances, counters and newly opened jobs share
+one lock/save/rollback boundary with existing reward writes. Purchases, catalog
+and unrelated balances are never removed or reset.
+
+Provisional spending policy: undo may make the spendable balance negative when
+points have been spent. This is isolated in `reversal_balance` pending the user's
+final policy decision; it does not refund or cancel reward purchases.
 
 ## Routine rules
 
