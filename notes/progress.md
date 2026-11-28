@@ -1,10 +1,10 @@
 # Chores4Kids progress
 
-Updated 2026-11-28. Published release is `v0.1.15` at `970a8b6`, including audited approval undo, named-parent attribution and midnight recurrence corrections. The user will update HA; installation and live acceptance are not claimed. HACS is no longer the household update path.
+Updated 2026-11-28. Published release is `v0.1.16` at `6db2336`, adding independent multi-person chores to the existing approval undo and named-parent backend. The user will update HA through Marketplace; installation and live acceptance of this release are not claimed. HACS is no longer the household update path.
 
 ## Current state
 
-- 2026-11-28 multi-person assignment release preparation: one definition accepts
+- 2026-11-28 multi-person assignment release: one definition accepts
   `assignees`, with independent per-person recurrence cursors and stable job
   assignment keys. Existing Anyone/single-person jobs and all balances/history
   are preserved. Shared routines retain independent per-person progress and
@@ -13,8 +13,12 @@ Updated 2026-11-28. Published release is `v0.1.15` at `970a8b6`, including audit
   YAML, card-copy parity, Markdown and whitespace checks pass. Companion
   MagicMirror `6fc1cfbd` passed 279 tests and portrait/mobile browser checks,
   including the rejected-chore stale-history correction. User authorized
-  publication of [v0.1.16](releases/v0.1.16.md) after testing and will update HA
-  through Marketplace; no live data, installation or restart was performed.
+  publication of [v0.1.16](releases/v0.1.16.md) after testing. Published at
+  `6db2336` with `chores4kids.zip`; the downloaded package's version, workflow
+  modules, storage, services and bundled card match tested source after newline
+  normalization. ZIP packaging, hassfest, the existing HACS-named validator and
+  issue-release automation all succeeded. The user will update HA through
+  Marketplace; no live data, installation or restart was performed.
 
 - 2026-11-28 release task: published [v0.1.15](https://github.com/TheeCyclops/chores4kids/releases/tag/v0.1.15)
   at `970a8b6`, from the audited undo/named-parent backend at `8cb19fd`.
