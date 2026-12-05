@@ -1,12 +1,16 @@
 # Chores4Kids progress
 
-2026-12-05 v0.1.20 preparation: empty image keys now clear the selected picture
+2026-12-05 v0.1.20 published at `1c01091`: empty image keys now clear the selected picture
 (Automatic), just like explicit null, without changing existing job snapshots or
 balances. Unknown nonempty keys remain rejected. All 194 backend tests and native
 card desktop/narrow checks pass. Read-only live metadata showed v0.1.19 installed
 but older workflow capabilities running; installing updates must be followed by
-an HA restart. No live writes/restarts performed. Publication/package verification
-is recorded after completion. See [release notes](releases/v0.1.20.md).
+an HA restart. No live writes/restarts performed. The public release ZIP's 48
+checked manifest/source/card/catalog/picture files match tested source after
+manifest-formatting/newline normalization. Packaging, hassfest and issue-release
+automation and repository validators all passed.
+Companion MagicMirror `306b0eed` passes 315 scoped tests and browser checks and
+includes the same-session acceptance checklist. See [release notes](releases/v0.1.20.md).
 
 2026-12-05 published release: `v0.1.19` at `9900b62` packages the same-day assignment fix,
 ordinary recurrence guard, explicit multiple-daily jobs, HA clock/confirmed-job
