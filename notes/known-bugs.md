@@ -1,6 +1,6 @@
 # Chores4Kids issues and verification gaps
 
-Updated 2026-10-30. User reports missing assignments recovered after an HA host reboot; exact cause is unconfirmed. Missing validation is not proof of failure.
+Updated 2026-12-05. User reports missing assignments recovered after an HA host reboot; exact cause is unconfirmed. Missing validation is not proof of failure.
 
 | ID | Status / evidence | Verification and acceptance |
 | --- | --- | --- |
