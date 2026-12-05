@@ -1,6 +1,6 @@
 # Chores4Kids progress
 
-Updated 2026-11-28. Published release is `v0.1.17` at `9e9d3ab`, adding safe chore deletion to the existing multi-person, approval undo and named-parent backend. The user will update HA through Marketplace; installation and live acceptance of this release are not claimed. HACS is no longer the household update path.
+Updated 2026-12-04. Published release is `v0.1.18` at `48cf686`, adding the stock catalog, private bulk importer, rotations, conditional jobs, pictures and parent-reviewed reward requests. Installation and live acceptance are not claimed. Marketplace is the household update path.
 
 ## Current state
 
@@ -18,6 +18,10 @@ Updated 2026-11-28. Published release is `v0.1.17` at `9e9d3ab`, adding safe cho
   item selections remain for user review; no import, repricing, installation,
   restart or live balance change occurred. See [release notes](releases/v0.1.18.md)
   and [import contract](../tools/CATALOG_IMPORT.md).
+  Published `v0.1.18` at `48cf686`; downloaded ZIP manifest, catalog/import modules,
+  request/workflow/storage/frontend modules, services, card and ten illustrations
+  match tested source after newline normalization. Packaging, hassfest, the
+  existing HACS-named repository validator and issue-release automation passed.
 
 - 2026-11-28 deletion release: `delete_chore` safely archives a
   definition, cancels open jobs and stops future repeats while preserving pending
