@@ -10,7 +10,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1500 } });
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1500 }, timezoneId: 'Pacific/Kiritimati' });
+    await page.clock.install({ time: new Date('2026-11-28T12:00:00Z') });
     const errors = [];
     const consoleErrors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -38,14 +39,29 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
           'sensor.chores4kids_tasks': { entity_id: 'sensor.chores4kids_tasks', state: '1', attributes: { tasks: [], categories: [], archived_tasks: [{ title: 'Old chore', points: 3, status: 'approved', assigned_to: 'x' }] } },
           'sensor.chores4kids_shop': { entity_id: 'sensor.chores4kids_shop', state: '1', attributes: { items: [{ id: 'r', title: 'Movie night', price: 10, active: true }], purchases: [] } },
           'sensor.workflow': { entity_id: 'sensor.workflow', state: 'active', attributes: {
-            schema_version: 2, active: true, definitions: {}, occurrences: {}, runs: {}, routines: {}, eligible: []
+            schema_version: 2, active: true, definitions: {}, occurrences: {}, runs: {}, routines: {}, eligible: [],
+            server_time: '2026-12-04T23:59:59-06:00', timezone: 'America/Chicago'
           } }
         }
       };
       document.body.append(card);
     });
     await page.getByRole('button', { name: 'Library', exact: true }).click();
+    const dateFallbacks = await page.evaluate(() => {
+      const stamp = '2026-12-04T23:59:59-06:00';
+      return [window.card._workflowToday({server_time:stamp,timezone:'Unknown/Zone'}),
+        window.card._workflowToday({server_time:'invalid'}), window.card._formatDateISO(new Date())];
+    });
+    assert.equal(dateFallbacks[0], '2026-12-04');
+    assert.equal(dateFallbacks[1], dateFallbacks[2]);
     await page.getByRole('button', { name: 'Add chore', exact: true }).click();
+    assert.equal(await page.getByLabel('First due date').inputValue(), '2026-12-04');
+    assert.equal(await page.getByLabel('Repeat immediately after parent approval', { exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.clock.runFor(2000);
+    await page.getByRole('button', { name: 'Add chore', exact: true }).click();
+    assert.equal(await page.getByLabel('First due date').inputValue(), '2026-12-05');
+    await page.screenshot({ path: path.join(screenshotDir, 'chores4kids-server-date-desktop.png'), fullPage: true });
     await page.getByLabel('Name', { exact: true }).fill('Change filter');
     await page.getByLabel('First due date').fill('2026-12-01');
     await page.locator('input[name="every"]').fill('3');
@@ -167,13 +183,18 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
       window.card.hass.states['sensor.points_k'] = { entity_id: 'sensor.points_k', state: '50',
         attributes: { child_id: 'k', name: 'Kaia', slug: 'k', tasks: [] } };
       const w = window.card.hass.states['sensor.workflow'].attributes;
-      w.capabilities = { multi_assignee_chores: true };
+      w.capabilities = { multi_assignee_chores: true, repeat_after_approval: true };
       w.definitions.bed = { id: 'bed', revision: 1, title: 'Make bed', points: 3, assignees: ['x', 'k'], assignee: null,
-        enabled: true, schedule: { anchor: '2026-11-23', due_time: '08:00', unit: 'days', every: 1 } };
+        enabled: true, schedule: { anchor: '2026-11-28', due_time: '08:00', unit: 'days', every: 1 } };
       window.card.requestUpdate();
     });
     await page.getByRole('button', { name: 'Library', exact: true }).click();
     await page.getByRole('button', { name: 'Edit future schedule', exact: true }).click();
+    assert.equal(await page.getByLabel('First due date').inputValue(), '2026-11-28');
+    await page.getByText('First due date is the original schedule anchor', { exact: false }).waitFor();
+    await page.getByLabel('Repeat immediately after parent approval', { exact: true }).check();
+    await page.screenshot({ path: path.join(screenshotDir, 'chores4kids-repeat-approval-narrow.png'), fullPage: true });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.equal(await page.locator('input[name="assignee"]:checked').count(), 2);
     await page.getByLabel('Name', { exact: true }).fill('Make beds');
     await page.evaluate(() => { window.failNext = true; });
@@ -186,6 +207,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
     assert.deepEqual(multiCalls[1].data.payload.assignees, ['x', 'k']);
     assert.equal('assignee' in multiCalls[1].data.payload, false);
     assert.equal(multiCalls[0].data.payload.request_id, multiCalls[1].data.payload.request_id);
+    assert.equal(multiCalls[1].data.payload.schedule.repeat_after_approval, true);
+    assert.equal(multiCalls[1].data.payload.schedule.anchor, '2026-11-28');
     await page.getByRole('button', { name: 'Edit future schedule', exact: true }).click();
     await page.getByLabel('Kaia', { exact: true }).uncheck();
     await page.getByRole('button', { name: 'Save future schedule' }).click();
@@ -265,7 +288,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
     assert.equal(await page.evaluate(() => window.calls.length), beforeDenied);
     assert.deepEqual(errors, []);
     assert.deepEqual(consoleErrors, []);
-    console.log('PASS: bundled card identity/content, quarterly save/retry, multi-assignment, ordered routine save, step transport, reward request/review identity/retry/history, no optimistic spending, archive, delete parent/confirmation/cancel/retry, deleted Library/Today filtering, pending reviews/history, admin controls, desktop/narrow viewport, no page/console errors.');
+    console.log('PASS: bundled card identity/content, HA server-date default despite stale browser clock, elapsed midnight, preserved edit anchor, capability-gated repeat-after-approval save/retry, quarterly save/retry, multi-assignment, ordered routine save, step transport, reward request/review identity/retry/history, no optimistic spending, archive, delete parent/confirmation/cancel/retry, deleted Library/Today filtering, pending reviews/history, admin controls, desktop/narrow viewport, no page/console errors.');
   } finally {
     await browser.close();
   }

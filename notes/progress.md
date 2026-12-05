@@ -4,6 +4,22 @@ Updated 2026-12-04. Published release is `v0.1.18` at `48cf686`, adding the stoc
 
 ## Current state
 
+- 2026-12-04 scheduling follow-up (source update; not released): schedule edits
+  now include today without duplicating outstanding/approved ordinary jobs.
+  Added opt-in `schedule.repeat_after_approval` and capability, independent stream
+  and rotation safety, and undo that cancels only an untouched open successor;
+  reapproval reopens the same job without skipping a rotation turn. Newer progress
+  refuses undo atomically. Save/review/undo responses include detached
+  `affected_occurrences` (undo includes its cancelled successor); snapshots expose
+  HA-local `server_time`/`timezone`. Native Add prefers that clock, while Edit
+  preserves its original anchor; no hard-coded 11/28 default was found. All 190
+  backend tests and synthetic Chrome desktop/narrow checks pass, including stale
+  browser clock, midnight, retry/restart and rollback. See [contract](WORKFLOW_V2.md).
+  Companion MagicMirror `0e5d354c` adds optional Manage filters, larger pictures,
+  distinct review status colors, HA-clock defaults and confirmed-job overlays;
+  its 295 scoped tests and portrait/mobile browser checks pass. No version bump,
+  release, installation, live household write or live acceptance is claimed.
+
 - 2026-12-04 catalog/bulk setup implementation: 59 inactive stock chores, three
   routine templates, 11 draft rewards, nine categories, custom templates and ten
   original reusable illustrations. The private importer previews field changes,

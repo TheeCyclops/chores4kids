@@ -248,7 +248,8 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(snapshot['capabilities'], {'undo_chore_approval': True, 'parent_attribution': True,
                                                 'multi_assignee_chores': True, 'delete_chore': True,
                                                 'rotation': True, 'manual_chore': True, 'images': True, 'reward_requests': True,
-                                                'catalog_import': True})
+                                                'catalog_import': True, 'repeat_after_approval': True,
+                                                'affected_occurrences': True})
 
     async def test_stale_edit_rejected(self):
         await self.activate()

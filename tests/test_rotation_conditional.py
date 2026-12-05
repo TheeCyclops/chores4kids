@@ -141,6 +141,8 @@ class RotationConditionalTests(unittest.IsolatedAsyncioTestCase):
         definition = await self.edit(definition, rotation=self.rotation(), assignees=[], assignee=None)
         self.assertEqual(self.jobs(definition), before)
         await self.finish(self.jobs(definition)[0])
+        self.assertEqual(len(self.jobs(definition)), 1)
+        self.now += timedelta(days=1)
         await self.act('tick')
         self.assertEqual(self.jobs(definition)[-1]['assignment_key'], 'rotation')
         before = deepcopy(self.jobs(definition))

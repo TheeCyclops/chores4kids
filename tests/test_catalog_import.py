@@ -314,6 +314,18 @@ class ImportTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, 'invalid_managed'):
             await self.preview(manifest)
 
+    async def test_manual_repeat_after_approval_conflict_rejects_preview(self):
+        manifest = deepcopy(self.manifest)
+        record = self.record('chore.make-bed', manifest)
+        record['config']['manual'] = True
+        record['config']['schedule']['repeat_after_approval'] = True
+        if 'manual' not in record['managed_fields']:
+            record['managed_fields'].append('manual')
+        before = await subject.full_state(self.store)
+        with self.assertRaisesRegex(ValueError, 'repeat_after_approval_excludes_manual'):
+            await self.preview(manifest)
+        self.assertEqual(await subject.full_state(self.store), before)
+
     async def test_real_stock_through_workflow_save_chore_and_routine(self):
         # This catches contract drift with workflow A, not only importer validation.
         clean = storage.KidsChoresStore(None)

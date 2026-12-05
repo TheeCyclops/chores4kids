@@ -74,10 +74,18 @@ forward fix. There is intentionally no destructive reset/automatic rollback API.
 The new workflow sensor has unique ID `chores4kids_workflow_v2`. Discover its
 actual entity ID; do not assume an HA-generated slug. Its attributes include
 `schema_version`, `active`, `definitions`, `occurrences`, `routines`, `runs`,
-`eligible`, and `archived_task_count`. Private activation snapshots, request
+`eligible`, and `archived_task_count`. Snapshots also expose `server_time` (current
+HA-local offset-aware ISO timestamp) and `timezone` (HA timezone name, normally
+IANA; fixed-offset clocks may expose an offset name). These are generated on read,
+never persisted. Prefer this clock over a potentially stale display clock for
+new-date defaults; advance from receipt using monotonic elapsed time and use the
+named timezone where available, otherwise the timestamp's offset. Missing/invalid
+clock fields permit a client-local fallback. Never replace an existing anchor
+merely because it is in the past. Private activation snapshots, request
 receipts and award ledger are excluded. Point and shop sensor IDs stay unchanged.
 Snapshots now include `capabilities: {undo_chore_approval: true,
-parent_attribution: true, multi_assignee_chores: true, delete_chore: true}`. Consumers must check these
+parent_attribution: true, multi_assignee_chores: true, delete_chore: true,
+repeat_after_approval: true, affected_occurrences: true}`. Consumers must check these
 flags (missing means unsupported) before showing Undo, sending named-parent review
 payloads, or offering multi-person chore assignment.
 
@@ -85,6 +93,23 @@ Use `chores4kids.workflow_action` with `action` and `payload`. Every payload nee
 a unique `request_id`; reuse it for a retry of the identical operation. Responses
 are optional and contain `result`. Changed content with the same request ID is a
 conflict. State and award-key checks also stop duplicate awards with new IDs.
+
+When `capabilities.affected_occurrences` is true, `save_chore`, `review_chore`
+and `undo_chore_approval`
+return `{result: {...record, affected_occurrences: [occurrence, ...]}}`. `record`
+is respectively the saved definition or reviewed/undone occurrence. The optional array
+contains detached copies of **all current open/awaiting_approval occurrences of
+that same definition**, across its assignment streams, after reconciliation.
+Undo additionally includes the cancelled untouched successor so clients can hide
+it immediately. Otherwise it excludes approved, cancelled, blocked and unrelated
+jobs. It contains only
+the ordinary public occurrence records already available in snapshots, never
+ledgers, receipts, activation backups, balances or other private store data.
+This permits clients to overlay newly opened jobs before the next sensor poll.
+It is not a full sensor snapshot or a replacement for eventual polling, and a
+retried request returns its original (possibly older) receipt, not refreshed jobs.
+The array is never stored on definitions or occurrences. Normal private request
+receipts retain the detached response for idempotent retry, including on restart.
 
 | Action | Required payload beyond request_id |
 | --- | --- |
@@ -208,7 +233,11 @@ edits preserve existing jobs, approvals, history, ledgers, balances and rewards.
 Removed assignments stop generating jobs, but existing jobs remain reviewable.
 Unchanged schedules retain existing cursors (including when a member is readded);
 new keys begin on the first eligible date on/after today. Schedule changes rebase
-all cursor keys to the first eligible date after today, preserving existing jobs.
+all cursor keys to the first eligible date on/after today, preserving existing jobs.
+Ordinary schedules skip already-approved due dates within each assignment stream;
+editing a due time cannot duplicate today's approved job or revive an exhausted
+one-time job on that same date. Outstanding jobs remain unchanged and block only
+their own stream. The anchor is retained, including its month-end/weekday intent.
 Old single-assignee definitions lazily acquire their cursor/array fields, and old
 occurrences derive their keys from original ownership, not a reassigned owner.
 Tick/restart reuse existing open/pending jobs without creating duplicates.
@@ -243,6 +272,53 @@ All times use HA's timezone, with spring-gap times advanced and ambiguous autumn
 times using the first occurrence. Month-end intervals preserve the anchor day,
 clamped when necessary; quarterly is three calendar months.
 
+### Repeat immediately after parent approval (2026-12-04)
+
+Optional `schedule.repeat_after_approval` is a strict boolean, default `false`.
+False is normalized to omission for compatibility with existing catalog schedules.
+Require `capabilities.repeat_after_approval` before offering this option. Existing
+`basis`, `unit` (`days`/`weeks`/`months`), positive `every`, weekday, date/time and
+lead-day validation remains unchanged; no `hours` or intraday interval unit exists.
+True combined with `once` rejects `repeat_after_approval_excludes_once`; true on
+a manual-only chore rejects `repeat_after_approval_excludes_manual`, including
+through catalog import validation.
+
+The existing date/interval/weekday/opening settings schedule the first job. Each
+first approval of an occurrence then sets that stream's cursor to the approval's
+HA-local date and immediately reconciles a new job, due at the configured time
+that day (possibly already overdue). Subsequent intervals/weekdays do not delay
+the next job. Open, blocked and pending jobs block further generation in their
+stream; submit/reject/tick alone cannot generate a successor. Paused, deleted,
+removed-assignee and manual definitions retain their normal generation guards.
+Anyone is one shared stream; independent assignees advance separately. Daily and
+weekly rotations use the new job's due date; occurrence rotation advances exactly
+once per successfully created job, not on submission, rejection or request retry.
+Creation, approval award, cursor, rotation counter and receipt save atomically.
+
+Approval-driven jobs retain `repeat_after_approval: true` as chain provenance,
+including preexisting jobs first approved after opting in. The predecessor gets
+a server-managed `repeat_successor_id` when the next job opens, including after
+reenabling a paused definition. These audit fields are not caller-editable.
+For this mode, undo atomically cancels a recorded **untouched open successor**
+and restores the prior job to pending using the existing audited point reversal.
+Untouched means no edits, submissions, rejections, approvals or user-progress
+history; only this feature's own prior cancel/reopen cycles are exempt. Successor
+`repeat_undo_cancellations` retains named-parent/actor/time/predecessor audit;
+`cancelled_by_undo` marks the reversible cancellation. Its points and rotation
+counter are untouched. Undo's response includes that cancelled successor plus
+current open/pending jobs, without persisting response arrays on either record.
+Reapproval (or reenable after a paused reapproval) reopens the **same successor
+ID, snapshots and assignee**, removes the active cancellation marker and does not
+advance rotation/cursor or create a replacement. Repeated undo/reapproval remains
+one award/reversal per cycle and one outstanding job per stream.
+
+Undo rejects `undo_newer_occurrence_outstanding` if the successor is pending,
+approved, blocked, edited or previously attempted, or if any other outstanding
+job exists in that stream. Refusal is atomic and remains enforced after opting
+out: no point reversal, history/revision change, or loss of newer progress.
+Ordinary calendar/completion undo behavior is unchanged; no routine, purchase or
+unrelated stream is cancelled or reversed.
+
 An overdue or awaiting-approval occurrence blocks further copies of its assignment
 stream, not siblings sharing the same library definition. Approved calendar jobs
 advance from the occurrence's due day, keeping
@@ -271,6 +347,8 @@ submission/completer, ownership, prior approvals/rejections and original ledger.
 `approvals` and `undos` are append-only occurrence audit arrays. Approval advances
 recurrence once; undo/reapproval never rewind that cursor or delete/duplicate
 later occurrences, even if those have already been submitted or approved.
+Approval-driven repetition cancels only its untouched open successor as specified
+above, refusing across newer progress; it never creates parallel pending reviews.
 
 The first approval retains ledger key `chore:<occurrenceID>`. Further cycles use
 `chore:<occurrenceID>:approval:<cycle>`; the occurrence records `approval_cycle`

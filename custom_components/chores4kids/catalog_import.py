@@ -257,8 +257,10 @@ class CatalogImporter:
             self.store.workflow.child(person)
         if kind == 'definition':
             integer(value['points'])
-            self.store.workflow.schedule(value['schedule'])
+            schedule = self.store.workflow.schedule(value['schedule'])
             _boolean(value.get('manual', False))
+            if value.get('manual') and schedule.get('repeat_after_approval'):
+                raise ValueError('repeat_after_approval_excludes_manual')
             if any(not isinstance(c, str) for c in _list(value.get('categories', []))):
                 raise ValueError('invalid_categories')
             if value.get('assistance', 'independent') not in ('independent', 'ask_parent', 'with_parent', 'parent_only'):
