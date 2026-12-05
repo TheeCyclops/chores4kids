@@ -11,7 +11,7 @@
       "instructions": "With a grown-up, refill both food bowls using the measured portions every two days.",
       "frequency_suggestion": "every_two_days",
       "assistance": "ask_parent",
-      "image_key": "pets-birds",
+      "image_key": "cat",
       "config": {
         "title": "Fill the cats food bowls",
         "description": "With a grown-up, refill both food bowls using the measured portions every two days.",
@@ -31,7 +31,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "cat",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -44,7 +44,7 @@
       "instructions": "Disabled until a grown-up confirms safe robot-emptying steps, waste handling, and hygiene.",
       "frequency_suggestion": "unconfirmed",
       "assistance": "with_parent",
-      "image_key": "pets-birds",
+      "image_key": "litter-box",
       "config": {
         "title": "Help empty the litter robot",
         "description": "Disabled until a grown-up confirms safe robot-emptying steps, waste handling, and hygiene.",
@@ -64,7 +64,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "litter-box",
         "assistance": "with_parent",
         "manual": true
       }
@@ -77,7 +77,7 @@
       "instructions": "Disabled until a grown-up confirms the correct litter, safe amount, and hygiene steps.",
       "frequency_suggestion": "unconfirmed",
       "assistance": "with_parent",
-      "image_key": "pets-birds",
+      "image_key": "litter-box",
       "config": {
         "title": "Help top up the litter robot",
         "description": "Disabled until a grown-up confirms the correct litter, safe amount, and hygiene steps.",
@@ -97,7 +97,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "litter-box",
         "assistance": "with_parent",
         "manual": true
       }
@@ -151,7 +151,7 @@
       "instructions": "Brush every side, spit, and rinse the sink. Ask a grown-up to check.",
       "frequency_suggestion": "twice_daily",
       "assistance": "ask_parent",
-      "image_key": "personal-care",
+      "image_key": "toothbrush",
       "config": {
         "title": "Brush your teeth",
         "description": "Brush every side, spit, and rinse the sink. Ask a grown-up to check.",
@@ -171,7 +171,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "personal-care",
+        "image_key": "toothbrush",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -184,7 +184,7 @@
       "instructions": "Use water and your own soft cloth, then pat dry.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "personal-care",
+      "image_key": "soap",
       "config": {
         "title": "Wash your face",
         "description": "Use water and your own soft cloth, then pat dry.",
@@ -204,7 +204,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "personal-care",
+        "image_key": "soap",
         "assistance": "independent",
         "manual": false
       }
@@ -217,7 +217,7 @@
       "instructions": "Choose clothes for the weather and put pajamas away.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "personal-care",
+      "image_key": "clothes",
       "config": {
         "title": "Get dressed",
         "description": "Choose clothes for the weather and put pajamas away.",
@@ -237,7 +237,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "personal-care",
+        "image_key": "clothes",
         "assistance": "independent",
         "manual": false
       }
@@ -250,7 +250,7 @@
       "instructions": "Gently tidy your hair. Ask for help with tangles.",
       "frequency_suggestion": "daily",
       "assistance": "ask_parent",
-      "image_key": "personal-care",
+      "image_key": "hairbrush",
       "config": {
         "title": "Comb your hair",
         "description": "Gently tidy your hair. Ask for help with tangles.",
@@ -270,7 +270,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "personal-care",
+        "image_key": "hairbrush",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -283,7 +283,7 @@
       "instructions": "Use soap, scrub all sides, rinse, and dry.",
       "frequency_suggestion": "as_needed",
       "assistance": "independent",
-      "image_key": "personal-care",
+      "image_key": "soap",
       "config": {
         "title": "Wash your hands",
         "description": "Use soap, scrub all sides, rinse, and dry.",
@@ -303,7 +303,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "personal-care",
+        "image_key": "soap",
         "assistance": "independent",
         "manual": true
       }
@@ -316,7 +316,7 @@
       "instructions": "Ask a grown-up first. Check safe water temperature together.",
       "frequency_suggestion": "as_needed",
       "assistance": "with_parent",
-      "image_key": "personal-care",
+      "image_key": "soap",
       "config": {
         "title": "Shower or take a bath",
         "description": "Ask a grown-up first. Check safe water temperature together.",
@@ -336,7 +336,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "personal-care",
+        "image_key": "soap",
         "assistance": "with_parent",
         "manual": true
       }
@@ -359,7 +359,7 @@
       "instructions": "Use your school checklist to pack books and supplies.",
       "frequency_suggestion": "school_days",
       "assistance": "ask_parent",
-      "image_key": "school",
+      "image_key": "backpack",
       "config": {
         "title": "Pack your backpack",
         "description": "Use your school checklist to pack books and supplies.",
@@ -385,7 +385,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "school",
+        "image_key": "backpack",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -398,7 +398,7 @@
       "instructions": "Put papers in the grown-up tray and supplies away.",
       "frequency_suggestion": "school_days",
       "assistance": "independent",
-      "image_key": "school",
+      "image_key": "backpack",
       "config": {
         "title": "Unpack your backpack",
         "description": "Put papers in the grown-up tray and supplies away.",
@@ -424,7 +424,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "school",
+        "image_key": "backpack",
         "assistance": "independent",
         "manual": false
       }
@@ -437,7 +437,7 @@
       "instructions": "Ask where leftovers go and place containers by the sink.",
       "frequency_suggestion": "school_days",
       "assistance": "ask_parent",
-      "image_key": "school",
+      "image_key": "lunchbox",
       "config": {
         "title": "Empty your lunchbox",
         "description": "Ask where leftovers go and place containers by the sink.",
@@ -463,7 +463,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "school",
+        "image_key": "lunchbox",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -476,7 +476,7 @@
       "instructions": "Look at school work with a grown-up and make a plan.",
       "frequency_suggestion": "school_days",
       "assistance": "with_parent",
-      "image_key": "school",
+      "image_key": "book",
       "config": {
         "title": "Homework check-in",
         "description": "Look at school work with a grown-up and make a plan.",
@@ -502,7 +502,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "school",
+        "image_key": "book",
         "assistance": "with_parent",
         "manual": false
       }
@@ -515,7 +515,7 @@
       "instructions": "Read or listen for the time agreed with a grown-up.",
       "frequency_suggestion": "daily",
       "assistance": "ask_parent",
-      "image_key": "school",
+      "image_key": "book",
       "config": {
         "title": "Read or share a book",
         "description": "Read or listen for the time agreed with a grown-up.",
@@ -535,7 +535,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "school",
+        "image_key": "book",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -597,7 +597,7 @@
       "instructions": "Pull up your blanket and straighten your pillow.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "bedroom",
+      "image_key": "bed",
       "config": {
         "title": "Make your bed",
         "description": "Pull up your blanket and straighten your pillow.",
@@ -617,7 +617,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bedroom",
+        "image_key": "bed",
         "assistance": "independent",
         "manual": false
       }
@@ -630,7 +630,7 @@
       "instructions": "Match toys to bins and leave walking paths clear.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "bedroom",
+      "image_key": "toy-box",
       "config": {
         "title": "Put toys away",
         "description": "Match toys to bins and leave walking paths clear.",
@@ -650,7 +650,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bedroom",
+        "image_key": "toy-box",
         "assistance": "independent",
         "manual": false
       }
@@ -663,7 +663,7 @@
       "instructions": "Put belongings away. Leave sharp or unknown objects for adults.",
       "frequency_suggestion": "daily",
       "assistance": "ask_parent",
-      "image_key": "bedroom",
+      "image_key": "broom",
       "config": {
         "title": "Clear your bedroom floor",
         "description": "Put belongings away. Leave sharp or unknown objects for adults.",
@@ -683,7 +683,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bedroom",
+        "image_key": "broom",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -696,7 +696,7 @@
       "instructions": "Choose clean pajamas and put clothes in their place.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "bedroom",
+      "image_key": "clothes",
       "config": {
         "title": "Put on pajamas",
         "description": "Choose clean pajamas and put clothes in their place.",
@@ -716,7 +716,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bedroom",
+        "image_key": "clothes",
         "assistance": "independent",
         "manual": false
       }
@@ -729,7 +729,7 @@
       "instructions": "Check the weather and set out a comfortable outfit.",
       "frequency_suggestion": "daily",
       "assistance": "ask_parent",
-      "image_key": "bedroom",
+      "image_key": "clothes",
       "config": {
         "title": "Choose tomorrow clothes",
         "description": "Check the weather and set out a comfortable outfit.",
@@ -749,7 +749,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bedroom",
+        "image_key": "clothes",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -762,7 +762,7 @@
       "instructions": "Every two weeks, help a grown-up remove sheets and fit clean bedding.",
       "frequency_suggestion": "biweekly",
       "assistance": "with_parent",
-      "image_key": "bedroom",
+      "image_key": "bed",
       "config": {
         "title": "Help change bedding",
         "description": "Every two weeks, help a grown-up remove sheets and fit clean bedding.",
@@ -782,7 +782,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bedroom",
+        "image_key": "bed",
         "assistance": "with_parent",
         "manual": false
       }
@@ -805,7 +805,7 @@
       "instructions": "Refresh water only the way a grown-up shows you.",
       "frequency_suggestion": "daily",
       "assistance": "with_parent",
-      "image_key": "pets-birds",
+      "image_key": "water-bowl",
       "config": {
         "title": "Check dog water",
         "description": "Refresh water only the way a grown-up shows you.",
@@ -825,7 +825,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "water-bowl",
         "assistance": "with_parent",
         "manual": false
       }
@@ -838,7 +838,7 @@
       "instructions": "Use only the food and measured portion a grown-up gives you.",
       "frequency_suggestion": "twice_daily",
       "assistance": "with_parent",
-      "image_key": "pets-birds",
+      "image_key": "dog",
       "config": {
         "title": "Help feed the dog",
         "description": "Use only the food and measured portion a grown-up gives you.",
@@ -858,7 +858,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "dog",
         "assistance": "with_parent",
         "manual": false
       }
@@ -871,7 +871,7 @@
       "instructions": "A grown-up manages the leash and route. Stay together.",
       "frequency_suggestion": "daily",
       "assistance": "with_parent",
-      "image_key": "pets-birds",
+      "image_key": "dog",
       "config": {
         "title": "Walk the dog together",
         "description": "A grown-up manages the leash and route. Stay together.",
@@ -891,7 +891,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "dog",
         "assistance": "with_parent",
         "manual": false
       }
@@ -904,7 +904,7 @@
       "instructions": "Ask a grown-up to show you how to refresh the bowls.",
       "frequency_suggestion": "daily",
       "assistance": "with_parent",
-      "image_key": "pets-birds",
+      "image_key": "water-bowl",
       "config": {
         "title": "Check cat water",
         "description": "Ask a grown-up to show you how to refresh the bowls.",
@@ -924,7 +924,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "water-bowl",
         "assistance": "with_parent",
         "manual": false
       }
@@ -937,7 +937,7 @@
       "instructions": "Disabled until a grown-up confirms safe litter-robot checking, supplies, and hygiene.",
       "frequency_suggestion": "unconfirmed",
       "assistance": "with_parent",
-      "image_key": "pets-birds",
+      "image_key": "litter-box",
       "config": {
         "title": "Check the litter robot",
         "description": "Disabled until a grown-up confirms safe litter-robot checking, supplies, and hygiene.",
@@ -957,7 +957,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "litter-box",
         "assistance": "with_parent",
         "manual": true
       }
@@ -970,7 +970,7 @@
       "instructions": "Disabled until a grown-up confirms species, foods, portions, and bowl routine.",
       "frequency_suggestion": "unconfirmed",
       "assistance": "with_parent",
-      "image_key": "pets-birds",
+      "image_key": "bird",
       "config": {
         "title": "Help with bird food",
         "description": "Disabled until a grown-up confirms species, foods, portions, and bowl routine.",
@@ -990,7 +990,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "bird",
         "assistance": "with_parent",
         "manual": true
       }
@@ -1003,7 +1003,7 @@
       "instructions": "A grown-up checks room hazards and doors, then starts this manually.",
       "frequency_suggestion": "manual",
       "assistance": "parent_only",
-      "image_key": "pets-birds",
+      "image_key": "bird",
       "config": {
         "title": "Supervised bird outing",
         "description": "A grown-up checks room hazards and doors, then starts this manually.",
@@ -1023,7 +1023,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "bird",
         "assistance": "parent_only",
         "manual": true,
         "linked_return_id": "chore.bird-return"
@@ -1037,7 +1037,7 @@
       "instructions": "A grown-up supervises a calm return, checks every bird, and secures the enclosure.",
       "frequency_suggestion": "manual",
       "assistance": "parent_only",
-      "image_key": "pets-birds",
+      "image_key": "bird",
       "config": {
         "title": "Return birds safely",
         "description": "A grown-up supervises a calm return, checks every bird, and secures the enclosure.",
@@ -1057,7 +1057,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "pets-birds",
+        "image_key": "bird",
         "assistance": "parent_only",
         "manual": true
       }
@@ -1113,7 +1113,7 @@
       "instructions": "Put games away with all their pieces.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "living-spaces",
+      "image_key": "toy-box",
       "config": {
         "title": "Tidy shared toys",
         "description": "Put games away with all their pieces.",
@@ -1133,7 +1133,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "living-spaces",
+        "image_key": "toy-box",
         "assistance": "independent",
         "manual": false
       }
@@ -1146,7 +1146,7 @@
       "instructions": "Shelve books gently without bending pages.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "living-spaces",
+      "image_key": "book",
       "config": {
         "title": "Put books away",
         "description": "Shelve books gently without bending pages.",
@@ -1166,7 +1166,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "living-spaces",
+        "image_key": "book",
         "assistance": "independent",
         "manual": false
       }
@@ -1179,7 +1179,7 @@
       "instructions": "Use a dry cloth on an approved low shelf. No sprays or climbing.",
       "frequency_suggestion": "weekly",
       "assistance": "ask_parent",
-      "image_key": "living-spaces",
+      "image_key": "broom",
       "config": {
         "title": "Dust a low shelf",
         "description": "Use a dry cloth on an approved low shelf. No sprays or climbing.",
@@ -1199,7 +1199,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "living-spaces",
+        "image_key": "broom",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -1212,7 +1212,7 @@
       "instructions": "Sweep crumbs into a dustpan. Leave sharp pieces for adults.",
       "frequency_suggestion": "weekly",
       "assistance": "ask_parent",
-      "image_key": "living-spaces",
+      "image_key": "broom",
       "config": {
         "title": "Sweep a small area",
         "description": "Sweep crumbs into a dustpan. Leave sharp pieces for adults.",
@@ -1232,7 +1232,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "living-spaces",
+        "image_key": "broom",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -1245,7 +1245,7 @@
       "instructions": "A grown-up checks the cord and vacuum. Clean only the agreed area.",
       "frequency_suggestion": "weekly",
       "assistance": "with_parent",
-      "image_key": "living-spaces",
+      "image_key": "vacuum",
       "config": {
         "title": "Help vacuum",
         "description": "A grown-up checks the cord and vacuum. Clean only the agreed area.",
@@ -1265,7 +1265,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "living-spaces",
+        "image_key": "vacuum",
         "assistance": "with_parent",
         "manual": false
       }
@@ -1288,7 +1288,7 @@
       "instructions": "A grown-up starts this manually. Set safe dishes and napkins; adults handle knives.",
       "frequency_suggestion": "manual",
       "assistance": "with_parent",
-      "image_key": "kitchen-dining",
+      "image_key": "table",
       "config": {
         "title": "Set the table",
         "description": "A grown-up starts this manually. Set safe dishes and napkins; adults handle knives.",
@@ -1308,7 +1308,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "kitchen-dining",
+        "image_key": "table",
         "assistance": "with_parent",
         "manual": true
       }
@@ -1321,7 +1321,7 @@
       "instructions": "Carry safe dishes one at a time. Ask about heavy or hot items.",
       "frequency_suggestion": "daily",
       "assistance": "ask_parent",
-      "image_key": "kitchen-dining",
+      "image_key": "dishes",
       "config": {
         "title": "Clear your place",
         "description": "Carry safe dishes one at a time. Ask about heavy or hot items.",
@@ -1341,7 +1341,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "kitchen-dining",
+        "image_key": "dishes",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -1354,7 +1354,7 @@
       "instructions": "Use a grown-up-provided damp cloth, not cleaning chemicals.",
       "frequency_suggestion": "daily",
       "assistance": "ask_parent",
-      "image_key": "kitchen-dining",
+      "image_key": "sponge",
       "config": {
         "title": "Wipe the table",
         "description": "Use a grown-up-provided damp cloth, not cleaning chemicals.",
@@ -1374,7 +1374,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "kitchen-dining",
+        "image_key": "sponge",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -1387,7 +1387,7 @@
       "instructions": "An adult removes sharp and hot items first. Use low shelves.",
       "frequency_suggestion": "daily",
       "assistance": "with_parent",
-      "image_key": "kitchen-dining",
+      "image_key": "dishes",
       "config": {
         "title": "Help unload safe dishes",
         "description": "An adult removes sharp and hot items first. Use low shelves.",
@@ -1407,7 +1407,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "kitchen-dining",
+        "image_key": "dishes",
         "assistance": "with_parent",
         "manual": false
       }
@@ -1496,7 +1496,7 @@
       "instructions": "Use a grown-up-provided damp cloth. Leave cleaners and medicines alone.",
       "frequency_suggestion": "weekly",
       "assistance": "with_parent",
-      "image_key": "bathroom",
+      "image_key": "sponge",
       "config": {
         "title": "Wipe the bathroom sink",
         "description": "Use a grown-up-provided damp cloth. Leave cleaners and medicines alone.",
@@ -1516,7 +1516,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bathroom",
+        "image_key": "sponge",
         "assistance": "with_parent",
         "manual": false
       }
@@ -1529,7 +1529,7 @@
       "instructions": "Spread your towel on its hook or rail to dry.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "bathroom",
+      "image_key": "towel",
       "config": {
         "title": "Hang your towel",
         "description": "Spread your towel on its hook or rail to dry.",
@@ -1549,7 +1549,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bathroom",
+        "image_key": "towel",
         "assistance": "independent",
         "manual": false
       }
@@ -1562,7 +1562,7 @@
       "instructions": "Drain toys with help and leave them in the drying spot.",
       "frequency_suggestion": "as_needed",
       "assistance": "ask_parent",
-      "image_key": "bathroom",
+      "image_key": "toy-box",
       "config": {
         "title": "Put bath toys away",
         "description": "Drain toys with help and leave them in the drying spot.",
@@ -1582,7 +1582,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bathroom",
+        "image_key": "toy-box",
         "assistance": "ask_parent",
         "manual": true
       }
@@ -1595,7 +1595,7 @@
       "instructions": "Put a spare roll in the agreed dry place.",
       "frequency_suggestion": "weekly",
       "assistance": "independent",
-      "image_key": "bathroom",
+      "image_key": "toilet-paper",
       "config": {
         "title": "Refill toilet paper",
         "description": "Put a spare roll in the agreed dry place.",
@@ -1615,7 +1615,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bathroom",
+        "image_key": "toilet-paper",
         "assistance": "independent",
         "manual": false
       }
@@ -1628,7 +1628,7 @@
       "instructions": "A grown-up checks the contents and ties the bag. Wash hands.",
       "frequency_suggestion": "weekly",
       "assistance": "with_parent",
-      "image_key": "bathroom",
+      "image_key": "trash-bag",
       "config": {
         "title": "Help empty a bathroom bin",
         "description": "A grown-up checks the contents and ties the bag. Wash hands.",
@@ -1648,7 +1648,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bathroom",
+        "image_key": "trash-bag",
         "assistance": "with_parent",
         "manual": false
       }
@@ -1661,7 +1661,7 @@
       "instructions": "Put personal items away and tell an adult about wet floors.",
       "frequency_suggestion": "daily",
       "assistance": "ask_parent",
-      "image_key": "bathroom",
+      "image_key": "broom",
       "config": {
         "title": "Clear bathroom belongings",
         "description": "Put personal items away and tell an adult about wet floors.",
@@ -1681,7 +1681,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "bathroom",
+        "image_key": "broom",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -1704,7 +1704,7 @@
       "instructions": "Check pockets with a grown-up and put dirty clothes in the hamper.",
       "frequency_suggestion": "daily",
       "assistance": "ask_parent",
-      "image_key": "laundry",
+      "image_key": "laundry-basket",
       "config": {
         "title": "Put clothes in the hamper",
         "description": "Check pockets with a grown-up and put dirty clothes in the hamper.",
@@ -1724,7 +1724,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "laundry",
+        "image_key": "laundry-basket",
         "assistance": "ask_parent",
         "manual": false
       }
@@ -1737,7 +1737,7 @@
       "instructions": "Use a grown-up sorting plan. Adults handle detergents and controls.",
       "frequency_suggestion": "weekly",
       "assistance": "with_parent",
-      "image_key": "laundry",
+      "image_key": "laundry-basket",
       "config": {
         "title": "Sort laundry together",
         "description": "Use a grown-up sorting plan. Adults handle detergents and controls.",
@@ -1757,7 +1757,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "laundry",
+        "image_key": "laundry-basket",
         "assistance": "with_parent",
         "manual": false
       }
@@ -1770,7 +1770,7 @@
       "instructions": "Pair matching socks and leave unmatched ones in a waiting basket.",
       "frequency_suggestion": "weekly",
       "assistance": "independent",
-      "image_key": "laundry",
+      "image_key": "socks",
       "config": {
         "title": "Match socks",
         "description": "Pair matching socks and leave unmatched ones in a waiting basket.",
@@ -1790,7 +1790,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "laundry",
+        "image_key": "socks",
         "assistance": "independent",
         "manual": false
       }
@@ -1803,7 +1803,7 @@
       "instructions": "Flatten, fold, and stack clean towels on a low shelf.",
       "frequency_suggestion": "weekly",
       "assistance": "independent",
-      "image_key": "laundry",
+      "image_key": "towel",
       "config": {
         "title": "Fold small towels",
         "description": "Flatten, fold, and stack clean towels on a low shelf.",
@@ -1823,7 +1823,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "laundry",
+        "image_key": "towel",
         "assistance": "independent",
         "manual": false
       }
@@ -1836,7 +1836,7 @@
       "instructions": "Use the right drawers. Leave high shelves for adults.",
       "frequency_suggestion": "weekly",
       "assistance": "independent",
-      "image_key": "laundry",
+      "image_key": "clothes",
       "config": {
         "title": "Put clean clothes away",
         "description": "Use the right drawers. Leave high shelves for adults.",
@@ -1856,7 +1856,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "laundry",
+        "image_key": "clothes",
         "assistance": "independent",
         "manual": false
       }
@@ -1869,7 +1869,7 @@
       "instructions": "Ask an adult to check the load and path. No heavy loads or stairs alone.",
       "frequency_suggestion": "weekly",
       "assistance": "with_parent",
-      "image_key": "laundry",
+      "image_key": "laundry-basket",
       "config": {
         "title": "Carry a light laundry basket",
         "description": "Ask an adult to check the load and path. No heavy loads or stairs alone.",
@@ -1889,7 +1889,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "laundry",
+        "image_key": "laundry-basket",
         "assistance": "with_parent",
         "manual": false
       }
@@ -1912,7 +1912,7 @@
       "instructions": "Pair shoes in their spot and leave the doorway clear.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "household-help",
+      "image_key": "shoes",
       "config": {
         "title": "Put shoes away",
         "description": "Pair shoes in their spot and leave the doorway clear.",
@@ -1932,7 +1932,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "household-help",
+        "image_key": "shoes",
         "assistance": "independent",
         "manual": false
       }
@@ -1945,7 +1945,7 @@
       "instructions": "Use a reachable hook and put your bag away.",
       "frequency_suggestion": "daily",
       "assistance": "independent",
-      "image_key": "household-help",
+      "image_key": "clothes",
       "config": {
         "title": "Hang your coat",
         "description": "Use a reachable hook and put your bag away.",
@@ -1965,7 +1965,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "household-help",
+        "image_key": "clothes",
         "assistance": "independent",
         "manual": false
       }
@@ -1978,7 +1978,7 @@
       "instructions": "An adult checks items first. No glass, sharp cans, or batteries.",
       "frequency_suggestion": "weekly",
       "assistance": "with_parent",
-      "image_key": "household-help",
+      "image_key": "recycling",
       "config": {
         "title": "Sort safe recycling",
         "description": "An adult checks items first. No glass, sharp cans, or batteries.",
@@ -1998,7 +1998,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "household-help",
+        "image_key": "recycling",
         "assistance": "with_parent",
         "manual": false
       }
@@ -2011,7 +2011,7 @@
       "instructions": "Use the amount a grown-up measures for the chosen plant.",
       "frequency_suggestion": "weekly",
       "assistance": "with_parent",
-      "image_key": "household-help",
+      "image_key": "plant",
       "config": {
         "title": "Water a plant together",
         "description": "Use the amount a grown-up measures for the chosen plant.",
@@ -2031,7 +2031,7 @@
           "once": false
         },
         "enabled": false,
-        "image_key": "household-help",
+        "image_key": "plant",
         "assistance": "with_parent",
         "manual": false
       }

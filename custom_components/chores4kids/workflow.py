@@ -876,6 +876,7 @@ class Workflow(RewardRequestsMixin):
         result['server_time'] = now.isoformat()
         result['timezone'] = (getattr(now.tzinfo, 'key', None) or
                               getattr(now.tzinfo, 'zone', None) or str(now.tzinfo))
+        result['image_keys'] = sorted(ASSET_KEYS)
         result['capabilities'] = {'undo_chore_approval': True, 'parent_attribution': True,
                                   'multi_assignee_chores': True, 'delete_chore': True,
                                   'rotation': True, 'manual_chore': True, 'images': True,

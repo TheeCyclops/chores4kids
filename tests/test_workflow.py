@@ -2,10 +2,13 @@
 import asyncio
 from copy import deepcopy
 from datetime import datetime, timezone
+import importlib
 import unittest
 from unittest.mock import AsyncMock
 
 from test_rollover import storage
+
+catalog = importlib.import_module('rollover_subject.catalog')
 
 
 class WorkflowTests(unittest.IsolatedAsyncioTestCase):
@@ -245,6 +248,8 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('activation', snapshot)
         self.assertNotIn('ledger', snapshot)
         self.assertNotIn('requests', snapshot)
+        self.assertEqual(snapshot['image_keys'], sorted(catalog.ASSET_KEYS))
+        self.assertNotIn('image_keys', self.w.data)
         self.assertEqual(snapshot['capabilities'], {'undo_chore_approval': True, 'parent_attribution': True,
                                                 'multi_assignee_chores': True, 'delete_chore': True,
                                                 'rotation': True, 'manual_chore': True, 'images': True, 'reward_requests': True,

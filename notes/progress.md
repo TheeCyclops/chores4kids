@@ -1,5 +1,19 @@
 # Chores4Kids progress
 
+Updated 2026-12-05. Source-only chore-picture catalog update: added 28 object
+asset keys while retaining all ten generic keys, mapped matching stock chores to
+specific pictures, and exposed the sorted supported keys in workflow snapshots
+for client capability gating. Import identity/catalog version and defaults are
+unchanged; legacy generic-picture rendering remains supported. Catalog and
+workflow regression coverage includes asset validation, stock mappings, JSON
+round-trip, and non-persisted snapshot keys. Fixed the offline setup tool's old
+picture-based assignment heuristic to use stable category identity instead;
+changing artwork cannot turn personal chores into rotating shared jobs.
+All 191 backend tests pass, including a full-picture-swap regression preserving
+assignments, schedules, enabled flags and points. Companion MagicMirror
+`54cf01bf` passes 312 scoped tests and portrait/mobile picture/chooser checks.
+No live writes, release, version bump, or deployment performed.
+
 Updated 2026-12-04. Published release is `v0.1.18` at `48cf686`, adding the stock catalog, private bulk importer, rotations, conditional jobs, pictures and parent-reviewed reward requests. Installation and live acceptance are not claimed. Marketplace is the household update path.
 
 ## Current state

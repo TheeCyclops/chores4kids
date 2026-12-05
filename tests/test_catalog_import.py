@@ -352,6 +352,30 @@ class ImportTests(unittest.IsolatedAsyncioTestCase):
 
 class CatalogAndCliTests(unittest.TestCase):
     def test_stock_contents_prices_totals_and_assets(self):
+        new_keys = {'dog', 'cat', 'chicken', 'bird', 'litter-box', 'bed', 'toothbrush', 'soap',
+                    'hairbrush', 'backpack', 'book', 'dishes', 'trash-bag', 'broom', 'vacuum',
+                    'laundry-basket', 'socks', 'towel', 'toilet-paper', 'recycling', 'plant',
+                    'water-bowl', 'table', 'clothes', 'toy-box', 'shoes', 'lunchbox', 'sponge'}
+        legacy_keys = {'personal-care', 'school', 'bedroom', 'pets-birds', 'living-spaces',
+                       'kitchen-dining', 'bathroom', 'laundry', 'household-help', 'rewards'}
+        self.assertEqual(catalog.ASSET_KEYS, new_keys | legacy_keys)
+        self.assertEqual(catalog.asset_url('pets-birds'), '/local/chores4kids-assets/pets-birds.svg')
+        stock = catalog.load_catalog()
+        self.assertEqual(json.loads(json.dumps(stock)), stock)
+        by_key = {record['catalog_key']: record for record in stock['records']}
+        for key, image in {'chore.dog-feed': 'dog', 'chore.cat-food': 'cat',
+                           'chore.litter': 'litter-box', 'chore.make-bed': 'bed',
+                           'chore.brush-teeth': 'toothbrush', 'chore.pack-backpack': 'backpack',
+                           'chore.vacuum': 'vacuum', 'chore.match-socks': 'socks',
+                           'chore.set-table': 'table', 'chore.recycling': 'recycling'}.items():
+            self.assertEqual(by_key[key]['image_key'], image)
+            self.assertEqual(by_key[key]['config']['image_key'], image)
+        for record in stock['records']:
+            if record.get('image_key'):
+                self.assertIn(record['image_key'], catalog.ASSET_KEYS)
+                if 'image_key' in record.get('config', {}):
+                    self.assertEqual(record['config']['image_key'], record['image_key'])
+        self.assertEqual(by_key['routine.morning']['image_key'], 'personal-care')
         records = catalog.load_catalog()['records']
         self.assertTrue(all(r['enabled'] is False for r in records))
         self.assertEqual(len([r for r in records if r['kind'] == 'definition' and not r['catalog_key'].startswith('custom.')]), 59)
@@ -359,7 +383,7 @@ class CatalogAndCliTests(unittest.TestCase):
                           for r in records if r['catalog_key'].startswith('routine.')},
                          {'routine.morning': 12, 'routine.afterschool': 10, 'routine.bedtime': 12})
         self.assertEqual([r['config']['cost'] for r in records if r['kind'] == 'reward'], [10,15,25,25,50,100,150,200,250,500,500])
-        allowed = {'svg', 'title', 'rect', 'circle', 'path'}
+        allowed = {'svg', 'title', 'rect', 'circle', 'ellipse', 'path', 'g'}
         for key in catalog.ASSET_KEYS:
             path = ROOT / 'custom_components/chores4kids/www/chores4kids-assets' / (key + '.svg')
             tree = ET.parse(path)
@@ -407,6 +431,21 @@ class CatalogAndCliTests(unittest.TestCase):
         with patch('sys.stderr'):
             with self.assertRaises(SystemExit):
                 cli.parser().parse_args(['apply', '--output', 'x', '--private-dir', 'y', '--url', 'https://example.invalid'])
+
+    def test_picture_changes_never_change_personal_or_shared_assignment(self):
+        args = argparse.Namespace(member=['First=kid', 'Second=kid2'], namespace='profile', dog_name=None,
+            cat_name=[], anchor='2026-12-05', personal_mode='standalone', rotation='daily', enable_selected=False)
+        original = cli.render(args)
+        stock = catalog.load_catalog()
+        for record in stock['records']:
+            if record['kind'] == 'definition':
+                record['image_key'] = record['config']['image_key'] = 'dog'
+        with patch.object(catalog, 'load_catalog', return_value=stock):
+            changed = cli.render(args)
+        for before, after in zip(original['records'], changed['records']):
+            self.assertEqual(before['import_key'], after['import_key'])
+            for field in ('assignees', 'rotation', 'schedule', 'enabled', 'points'):
+                self.assertEqual(before['config'].get(field), after['config'].get(field))
 
     def test_mixed_profile_am_pm_cat_food_litter_and_bedding(self):
         args = argparse.Namespace(member=['First=kid', 'Second=kid2'], namespace='profile', dog_name='Example Dog',

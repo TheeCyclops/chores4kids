@@ -98,7 +98,9 @@ def render(args):
                         'weekly' if template['frequency_suggestion'] == 'weekly' or key == 'chore.bird-feed' else 'daily')
                 if config.get('manual') or key in personal_keys:
                     mode = 'none'
-            if mode != 'none' and config['image_key'] not in ('personal-care', 'school', 'bedroom'):
+            personal = bool(set(config.get('categories', [])) &
+                            {'category.PersonalCare', 'category.School', 'category.Bedroom'})
+            if mode != 'none' and not personal:
                 config['rotation'] = dict(mode=mode, people=members[:], anchor=args.anchor, first_index=0)
                 config['assignees'] = []
             if key == 'chore.bird-feed':

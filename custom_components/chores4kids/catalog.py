@@ -7,7 +7,12 @@ from pathlib import Path
 CATALOG_VERSION = 1
 ASSET_KEYS = frozenset(('personal-care', 'school', 'bedroom', 'pets-birds',
                         'living-spaces', 'kitchen-dining', 'bathroom', 'laundry',
-                        'household-help', 'rewards'))
+                        'household-help', 'rewards', 'dog', 'cat', 'chicken', 'bird',
+                        'litter-box', 'bed', 'toothbrush', 'soap', 'hairbrush',
+                        'backpack', 'book', 'dishes', 'trash-bag', 'broom', 'vacuum',
+                        'laundry-basket', 'socks', 'towel', 'toilet-paper', 'recycling',
+                        'plant', 'water-bowl', 'table', 'clothes', 'toy-box', 'shoes',
+                        'lunchbox', 'sponge'))
 
 
 def load_catalog():
