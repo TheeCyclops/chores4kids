@@ -1,5 +1,15 @@
 # Chores4Kids progress
 
+2026-12-05 ordinary recurrence correction (source only): completing an overdue
+calendar job counts for its submission day; next ordinary recurrence advances
+beyond that day. Early-availability windows cannot create another ordinary job on
+the same completion day. Explicit repeat-after-approval keeps same-day behavior.
+Delayed approval of a previous day's submission still permits today's scheduled
+job. Rejection reopens the original ID without creating a new job. All 193 tests
+pass, including overdue rejection/retry and early-availability regressions. No
+existing jobs, balances, rewards or history were rewritten; no release/deployment
+or installed HA acceptance is claimed.
+
 Updated 2026-12-05. Source-only chore-picture catalog update: added 28 object
 asset keys while retaining all ten generic keys, mapped matching stock chores to
 specific pictures, and exposed the sorted supported keys in workflow snapshots

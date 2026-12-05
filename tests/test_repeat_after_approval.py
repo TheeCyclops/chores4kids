@@ -137,6 +137,34 @@ class RepeatAfterApprovalTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.w.data['ledger'], {})
         self.assertEqual([c.points for c in self.store.children], [20, 30])
 
+    async def test_overdue_daily_completion_waits_until_next_day_and_rejection_reuses_job(self):
+        definition = await self.chore(schedule=self.schedule(anchor='2026-12-01', repeat_after_approval=False))
+        first = self.job(definition)
+        await self.submit(first)
+        await self.review(first, decision='reject')
+        for _ in range(3):
+            await self.act('tick')
+        self.assertEqual(len(self.jobs(definition)), 1)
+        self.assertEqual(self.job(definition)['id'], first['id'])
+        await self.finish(self.job(definition))
+        self.assertEqual(len(self.jobs(definition)), 1)
+        self.assertEqual(self.w.data['definitions'][definition['id']]['next_due'], '2026-12-05')
+        await self.act('tick')
+        self.assertEqual(len(self.jobs(definition)), 1)
+        self.now += timedelta(days=1)
+        await self.act('tick')
+        self.assertEqual(len(self.jobs(definition)), 2)
+        self.assertEqual(self.job(definition)['due'][:10], '2026-12-05')
+
+    async def test_early_availability_cannot_reopen_an_ordinary_daily_chore_on_completion_day(self):
+        definition = await self.chore(schedule=self.schedule(repeat_after_approval=False, lead_days=2))
+        await self.finish(self.job(definition))
+        await self.act('tick')
+        self.assertEqual(len(self.jobs(definition)), 1)
+        self.now += timedelta(days=1)
+        await self.act('tick')
+        self.assertEqual(len(self.jobs(definition)), 2)
+
     async def test_named_approval_opens_next_same_day_and_awards_once_on_concurrent_retry(self):
         definition = await self.chore()
         first = self.job(definition)

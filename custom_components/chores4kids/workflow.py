@@ -604,8 +604,9 @@ class Workflow(RewardRequestsMixin):
                         due_day = datetime.fromisoformat(occurrence['due']).astimezone(self.now().tzinfo).date()
                         day = self.next_day(schedule, due_day, completed)
                         interval = dict(schedule, anchor=completed.isoformat()) if schedule['basis'] == 'completion' else schedule
-                        # Keep today's recurrence, but never recreate elapsed backlog.
-                        while day < self.now().date():
+                        # Completing an overdue job counts for its completion day;
+                        # ordinary schedules never create another catch-up job that day.
+                        while day < self.now().date() or day <= completed:
                             day = self.next_day(interval, day)
                 cursor = definition['assignment_cursors'].get(key)
                 next_due = day.isoformat() if day else None
@@ -798,6 +799,12 @@ class Workflow(RewardRequestsMixin):
                     continue
                 due = self.local(day, definition['schedule']['due_time'])
                 opens = self.local(day - timedelta(days=definition['schedule']['lead_days']), '00:00')
+                if not definition['schedule'].get('repeat_after_approval'):
+                    completed_days = [datetime.fromisoformat(o['submitted_at']).astimezone(now.tzinfo).date()
+                        for o in jobs if o['status'] == 'approved' and o.get('submitted_at') and
+                        (key == 'rotation' or o['assignment_key'] == key)]
+                    if completed_days:
+                        opens = max(opens, self.local(max(completed_days) + timedelta(days=1), '00:00'))
                 if now >= opens:
                     if definition.get('rotation'):
                         owner = self.rotation_owner(definition, day)
