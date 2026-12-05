@@ -198,6 +198,9 @@ class Workflow(RewardRequestsMixin):
             if not match or 'image_key' in payload and key != match[1]:
                 raise ValueError('invalid_image')
             key = match[1]
+        # Empty is the editor's Automatic selection, not a bundled filename.
+        if key == '':
+            key = None
         if key is not None:
             if not isinstance(key, str) or not re.fullmatch(r'[a-z0-9-]+', key) or key not in ASSET_KEYS:
                 raise ValueError('invalid_image_key')

@@ -355,6 +355,22 @@ class RotationConditionalTests(unittest.IsolatedAsyncioTestCase):
                 await self.chore(**values)
             self.assertEqual(self.w.data, before)
 
+    async def test_automatic_picture_clears_definition_without_touching_existing_job(self):
+        definition = await self.chore(image_key='dog')
+        job = deepcopy(self.jobs(definition)[0])
+        changed = await self.edit(definition, image_key='')
+        self.assertNotIn('image_key', changed)
+        self.assertEqual(self.jobs(definition)[0], job)
+        self.assertEqual([child.points for child in self.store.children], [20, 30])
+        changed = await self.edit(changed, image_key='dog')
+        changed = await self.edit(changed, image_key=None)
+        self.assertNotIn('image_key', changed)
+        routine = await self.act('save_routine', title='Synthetic', people=['a'], weekdays=[0],
+            start_time='06:00', finish_time='09:00', bonus=2, image_key='',
+            steps=[dict(id='step', title='Step', points=1, image_key='')])
+        self.assertNotIn('image_key', routine)
+        self.assertNotIn('image_key', routine['steps'][0])
+
     async def test_image_allowlist_assistance_and_routine_run_snapshots(self):
         definition = await self.chore(image='/local/chores4kids-assets/pets-birds.svg', assistance='ask_parent')
         job = self.jobs(definition)[0]
