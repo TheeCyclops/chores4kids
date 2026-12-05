@@ -1,11 +1,14 @@
 # Chores4Kids progress
 
-2026-12-05 release preparation: `v0.1.19` packages the same-day assignment fix,
+2026-12-05 published release: `v0.1.19` at `9900b62` packages the same-day assignment fix,
 ordinary recurrence guard, explicit multiple-daily jobs, HA clock/confirmed-job
 metadata and 28 specific pictures. All 193 backend tests and bundled-card
 desktop/narrow Chrome checks pass; both card copies match. Companion MagicMirror
-`2dcf5905` is already pushed. Publication/package verification is recorded after
-completion. No HA installation, restart or household-state mutation performed.
+`2dcf5905` is already pushed. The public release ZIP's 48 checked manifest,
+source, card, catalog and picture files match tested source (manifest compared
+semantically after workflow formatting; other text after newline normalization).
+Packaging, repository validation, hassfest and issue-release automation all passed.
+No HA installation, restart or household-state mutation performed.
 See [release notes](releases/v0.1.19.md).
 
 2026-12-05 ordinary recurrence correction (source only): completing an overdue
