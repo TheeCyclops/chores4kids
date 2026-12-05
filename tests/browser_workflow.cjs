@@ -20,6 +20,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
     await page.route('https://workflow.test/card.js', route => route.fulfill({ contentType: 'text/javascript',
       body: fs.readFileSync(path.join(root, 'custom_components/chores4kids/www/chores4kids-card.js'), 'utf8') }));
     await page.goto('https://workflow.test/');
+    assert.equal(page.url(), 'https://workflow.test/');
+    assert.equal(await page.title(), 'Chores4Kids workflow test');
     await page.waitForFunction(() => customElements.get('chores4kids-card'));
     await page.evaluate(() => {
       const card = document.createElement('chores4kids-card');
@@ -80,8 +82,70 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
 
     await page.getByRole('button', { name: 'Rewards', exact: true }).click();
     assert.equal(await page.getByText('Movie night', { exact: false }).first().isVisible(), true);
-    await page.getByRole('button', { name: 'Buy', exact: true }).click();
-    await page.waitForFunction(() => window.calls.some(c => c.service === 'buy_shop_item'));
+    assert.equal(await page.getByRole('button', { name: 'Buy', exact: true }).count(), 0);
+    await page.evaluate(() => { window.failNext = true; });
+    await page.getByRole('button', { name: 'Request', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Test save failure' }).waitFor();
+    await page.getByRole('button', { name: 'Request', exact: true }).click();
+    await page.waitForFunction(() => window.calls.at(-1).data.action === 'request_reward' && !window.card._wfBusy);
+    const requests = await page.evaluate(() => window.calls.slice(-2));
+    assert.equal(requests[0].data.payload.request_id, requests[1].data.payload.request_id);
+    assert.equal(requests[1].data.payload.child_id, 'x');
+    assert.equal(requests[1].data.payload.item_id, 'r');
+    assert.equal(await page.evaluate(() => window.card.hass.states['sensor.points_x'].state), '70');
+    assert.equal(await page.evaluate(() => window.calls.some(c => c.service === 'buy_shop_item')), false);
+    await page.evaluate(() => {
+      window.card.hass.states['sensor.workflow'].attributes.reward_requests = {
+        pending: { id: 'pending', child_id: 'x', item_id: 'r', title: 'Movie night', price: 10,
+          status: 'awaiting_approval', revision: 1, submitted_at: '2026-12-04T08:00:00Z', reviewed_at: null }
+      };
+      window.card.requestUpdate();
+    });
+    await page.getByText(/awaiting approval/).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Request', exact: true }).isDisabled(), true);
+    const beforeNoParent = await page.evaluate(() => window.calls.length);
+    await page.getByRole('button', { name: 'Approve reward', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Select Dad or Mom' }).waitFor();
+    assert.equal(await page.evaluate(() => window.calls.length), beforeNoParent);
+    await page.getByLabel('Reviewing parent for Movie night', { exact: true }).selectOption('mom');
+    await page.evaluate(() => { window.failNext = true; });
+    await page.getByRole('button', { name: 'Approve reward', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Test save failure' }).waitFor();
+    await page.getByRole('button', { name: 'Approve reward', exact: true }).click();
+    await page.waitForFunction(() => !window.card._wfBusy);
+    const reviews = await page.evaluate(() => window.calls.slice(-2));
+    assert.equal(reviews[0].data.payload.request_id, reviews[1].data.payload.request_id);
+    assert.deepEqual({ ...reviews[1].data.payload, request_id: undefined },
+      { id: 'pending', revision: 1, decision: 'approve', parent_id: 'mom', request_id: undefined });
+    assert.equal(await page.evaluate(() => window.card.hass.states['sensor.points_x'].state), '70');
+    await page.evaluate(() => {
+      const r = window.card.hass.states['sensor.workflow'].attributes.reward_requests.pending;
+      Object.assign(r, { status: 'approved', revision: 2, reviewed_parent_id: 'mom', reviewed_parent_name: 'Mom' });
+      window.card.hass.states['sensor.chores4kids_shop'].attributes.purchases = [
+        { id: 'prior', child_id: 'x', title: 'Old reward', price: 7 },
+        { id: 'approved', child_id: 'x', title: 'Movie night', price: 10 }
+      ];
+      window.card.requestUpdate();
+    });
+    await page.getByText(/Reviewed by Mom/).waitFor();
+    await page.getByText('Old reward · Xander · 7 points', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Request', exact: true }).isEnabled(), true);
+    await page.evaluate(() => {
+      window.card.hass.states['sensor.workflow'].attributes.reward_requests.rejected = {
+        id: 'rejected', child_id: 'x', item_id: 'r', title: 'Another movie', price: 10,
+        status: 'awaiting_approval', revision: 1
+      };
+      window.card.requestUpdate();
+    });
+    await page.getByLabel('Reviewing parent for Another movie', { exact: true }).selectOption('dad');
+    await page.getByRole('button', { name: 'Reject reward', exact: true }).click();
+    await page.waitForFunction(() => window.calls.at(-1).data.payload.decision === 'reject' && !window.card._wfBusy);
+    assert.equal(await page.evaluate(() => window.calls.at(-1).data.payload.parent_id), 'dad');
+    assert.equal(await page.evaluate(() => window.card.hass.states['sensor.points_x'].state), '70');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: path.join(screenshotDir, 'chores4kids-reward-requests-narrow.png'), fullPage: true });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.setViewportSize({ width: 1080, height: 1500 });
     await page.getByRole('button', { name: 'Archive', exact: true }).click();
     await page.getByText('Old chore', { exact: false }).waitFor();
     await page.evaluate(() => {
@@ -194,9 +258,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
     const beforeDenied = await page.evaluate(() => window.calls.length);
     await page.evaluate(() => window.card._deleteWorkflowChore({ id: 'bed', revision: 1, title: 'Denied' }, 'dad'));
     assert.equal(await page.evaluate(() => window.calls.length), beforeDenied);
+    await page.getByRole('button', { name: 'Rewards', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: 'Approve reward', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Reject reward', exact: true }).count(), 0);
+    await page.evaluate(() => window.card._reviewWorkflowReward({ id: 'rejected', revision: 1 }, 'approve'));
+    assert.equal(await page.evaluate(() => window.calls.length), beforeDenied);
     assert.deepEqual(errors, []);
     assert.deepEqual(consoleErrors, []);
-    console.log('PASS: bundled card identity/content, quarterly save/retry, multi-assignment, ordered routine save, step/reward transport, archive, delete parent/confirmation/cancel/retry, deleted Library/Today filtering, pending reviews/history, admin controls, desktop/narrow viewport, no page/console errors.');
+    console.log('PASS: bundled card identity/content, quarterly save/retry, multi-assignment, ordered routine save, step transport, reward request/review identity/retry/history, no optimistic spending, archive, delete parent/confirmation/cancel/retry, deleted Library/Today filtering, pending reviews/history, admin controls, desktop/narrow viewport, no page/console errors.');
   } finally {
     await browser.close();
   }

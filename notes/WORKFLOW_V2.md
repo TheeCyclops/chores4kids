@@ -6,6 +6,36 @@ activation, live balance capture, or MagicMirror integration.
 
 ## Protected activation
 
+### Catalog setup and rewards extension (2026-12-04)
+
+The inactive stock catalog and administrator-only bulk setup are documented in
+[the import contract](../tools/CATALOG_IMPORT.md). Preview/apply use separate
+private receipts/backups and never activate the workflow. Current family balances,
+old occurrences, routine runs, ledger and purchases are preserved. New reward
+adoption/repricing requires explicit preview resolution; installation does not
+apply the stock price list or populate a family automatically.
+
+Definitions optionally carry `rotation` (daily, weekly or occurrence; people,
+anchor and first index), `manual`, `linked_return_id`, `image_key` and assistance.
+Rotation is exclusive with independent assignees and uses one stable stream.
+`activate_chore` requires admin, named parent, definition ID/current revision and
+optional chosen child. It creates a manual job, and a blocked paired return when
+configured. Submitting the outward job opens its return. Retry and outstanding-job
+guards prevent duplicate outings; parent approval still controls chore points.
+
+`request_reward` is a child action with `child_id`/`item_id`; `review_reward` is
+admin/named-parent-only with request ID/current revision and approve/reject.
+Pending/rejected requests spend nothing. Approval rechecks price/availability and
+funds, writes one purchase and an immutable ledger entry, then optionally dispatches
+configured HA actions using persisted at-most-once claims. A crash after a claim
+can lose an external action but cannot duplicate it; approval is not rolled back
+after a committed purchase. Private action payloads are excluded from snapshots.
+The active legacy buy service also creates a request. Inactive legacy installations
+retain their old buy behavior. Existing purchases are not reinterpreted.
+
+Routine step points remain immediate; only the eligible completion bonus requires
+review. The user explicitly selected preserving this behavior during setup.
+
 Existing installations continue using the legacy workflow until explicitly
 activated. People, IDs, balances, earned counters, rewards, purchases, categories,
 settings and old tasks remain in the existing HA storage. The new `workflow`

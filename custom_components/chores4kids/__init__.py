@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.const import Platform
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers import entity_registry as er
@@ -619,9 +619,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async_dispatcher_send(hass, SIGNAL_DATA_UPDATED)
 
     async def svc_buy_shop_item(call: ServiceCall):
-        pur = await store.buy_shop_item(call.data["child_id"], call.data["item_id"])
-        await _notify_shop_purchase(pur)
+        pur = await store.buy_shop_item(call.data["child_id"], call.data["item_id"],
+                                       request_id=call.data.get('request_id'), actor_id=call.context.user_id)
+        if not isinstance(pur, dict):
+            await _notify_shop_purchase(pur)
         async_dispatcher_send(hass, SIGNAL_DATA_UPDATED)
+        if isinstance(pur, dict):
+            return {'result': pur}
+        return {'result': {'id': pur.id, 'status': 'purchased'}}
 
     async def svc_clear_shop_history(call: ServiceCall):
         # Optional: clear for specific child_id
@@ -668,7 +673,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_register(DOMAIN, "add_shop_item", svc_add_shop_item)
     hass.services.async_register(DOMAIN, "update_shop_item", svc_update_shop_item)
     hass.services.async_register(DOMAIN, "delete_shop_item", svc_delete_shop_item)
-    hass.services.async_register(DOMAIN, "buy_shop_item", svc_buy_shop_item)
+    hass.services.async_register(DOMAIN, "buy_shop_item", svc_buy_shop_item,
+                                 supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, "clear_shop_history", svc_clear_shop_history)
     # Backwards/alias
     hass.services.async_register(DOMAIN, "reset_shop_history", svc_clear_shop_history)

@@ -85,6 +85,7 @@ async def ensure_frontend(hass: HomeAssistant) -> None:
     """
     try:
         await _ensure_js_in_www(hass)
+        await _ensure_images_in_www(hass)
     except Exception:
         _LOGGER.debug("ensure_frontend: failed copying JS to /config/www", exc_info=True)
 
@@ -134,6 +135,23 @@ async def _ensure_js_in_www(hass: HomeAssistant) -> None:
             pass
 
     await hass.async_add_executor_job(shutil.copyfile, src, dst)
+
+
+async def _ensure_images_in_www(hass: HomeAssistant) -> None:
+    """Publish only bundled illustrations; leave household uploads untouched."""
+    source = Path(__file__).parent / 'www' / 'chores4kids-assets'
+    destination = Path(hass.config.path('www', 'chores4kids-assets'))
+    def copy_images():
+        if not source.is_dir():
+            return
+        destination.mkdir(parents=True, exist_ok=True)
+        for picture in source.glob('*.svg'):
+            if picture.is_symlink():
+                continue
+            target = destination / picture.name
+            if not target.exists() or _sha256(picture) != _sha256(target):
+                shutil.copyfile(picture, target)
+    await hass.async_add_executor_job(copy_images)
 
 
 async def _ensure_lovelace_resource(hass: HomeAssistant) -> None:

@@ -13,7 +13,10 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN, SIGNAL_DATA_UPDATED
 from .workflow import ACTIONS
 
-PARENT_ACTIONS = ACTIONS - {'submit_chore', 'check_step', 'tick'}
+PARENT_ACTIONS = ACTIONS - {'submit_chore', 'check_step', 'tick', 'request_reward'}
+
+CATALOG_IMPORT_CAPABILITIES = {'catalog_import': True, 'catalog_import_manifest_version': 1,
+                               'catalog_import_preview_required': True}
 
 
 def checksum(data):
@@ -80,3 +83,41 @@ def register_workflow_services(hass, store):
     hass.services.async_register(DOMAIN, 'workflow_action', action,
         schema=vol.Schema({vol.Required('action'): vol.In(sorted(ACTIONS)),
                            vol.Required('payload'): dict}), supports_response=SupportsResponse.OPTIONAL)
+    register_catalog_import_services(hass, store)
+
+
+def register_catalog_import_services(hass, store):
+    """Separate admin-only boundary; backups never share activation's Store."""
+    from .catalog_import import CatalogImporter
+    importer = CatalogImporter(store, lambda key: Store(hass, 1, key))
+
+    async def invoke(call, apply=False):
+        user_id = call.context.user_id
+        user = await hass.auth.async_get_user(user_id) if user_id else None
+        if user is None or not user.is_admin:
+            raise HomeAssistantError('catalog_import_admin_required')
+        try:
+            if apply:
+                result = await importer.apply(call.data['receipt_id'], call.data['digest'],
+                                              call.data['confirm'], user_id)
+            else:
+                result = await importer.preview(call.data['manifest'], user_id)
+        except ValueError as error:
+            raise HomeAssistantError(str(error)) from error
+        except (KeyError, TypeError, AttributeError) as error:
+            raise HomeAssistantError('catalog_import_invalid_request') from error
+        if apply:
+            async_dispatcher_send(hass, SIGNAL_DATA_UPDATED)
+        return result
+
+    async def preview(call):
+        return await invoke(call)
+
+    async def apply(call):
+        return await invoke(call, apply=True)
+
+    hass.services.async_register(DOMAIN, 'preview_catalog_import', preview,
+        schema=vol.Schema({vol.Required('manifest'): dict}), supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(DOMAIN, 'apply_catalog_import', apply,
+        schema=vol.Schema({vol.Required('receipt_id'): str, vol.Required('digest'): str,
+                           vol.Required('confirm'): bool}), supports_response=SupportsResponse.ONLY)

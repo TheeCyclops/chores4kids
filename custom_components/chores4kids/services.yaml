@@ -407,6 +407,7 @@ workflow_action:
             - activate
             - save_chore
             - delete_chore
+            - activate_chore
             - edit_occurrence
             - submit_chore
             - review_chore
@@ -414,6 +415,8 @@ workflow_action:
             - save_routine
             - check_step
             - review_routine
+            - request_reward
+            - review_reward
             - adjust_points
             - tick
     payload:
@@ -425,3 +428,29 @@ workflow_action:
 delete_completion_sound:
   name: Delete completion sound
   description: Deletes completion sound files in /config/www/chores4kids (completion.* and legacy completion_<timestamp>.*).
+
+preview_catalog_import:
+  name: Preview stock catalog import
+  description: Administrator only. Validate a catalog manifest and save a private preview receipt without changing family records. Possible duplicates must be resolved explicitly.
+  fields:
+    manifest:
+      required: true
+      selector:
+        object:
+
+apply_catalog_import:
+  name: Apply approved catalog import
+  description: Administrator only. Apply a current approved preview atomically after private backup/readback, preserving all balances, purchases and history. Never activates the workflow.
+  fields:
+    receipt_id:
+      required: true
+      selector:
+        text:
+    digest:
+      required: true
+      selector:
+        text:
+    confirm:
+      required: true
+      selector:
+        boolean:

@@ -4,6 +4,21 @@ Updated 2026-11-28. Published release is `v0.1.17` at `9e9d3ab`, adding safe cho
 
 ## Current state
 
+- 2026-12-04 catalog/bulk setup implementation: 59 inactive stock chores, three
+  routine templates, 11 draft rewards, nine categories, custom templates and ten
+  original reusable illustrations. The private importer previews field changes,
+  flags duplicates/reward adoption, binds 30-minute receipts to the full store,
+  backs up/read-verifies before atomic apply, and preserves all existing accounting.
+  Added daily/weekly/per-job rotation, manual paired outings and parent-reviewed
+  reward requests. Legacy active purchases also request approval. Step points
+  remain immediate; bonuses remain parent-reviewed as selected. All 165 backend
+  tests and native-card browser checks pass; MagicMirror `7432fca3` passed 288 tests
+  and portrait/narrow Chrome flows. A private all-inactive household manifest and
+  review were generated outside Git without contacting HA. Member IDs and final
+  item selections remain for user review; no import, repricing, installation,
+  restart or live balance change occurred. See [release notes](releases/v0.1.18.md)
+  and [import contract](../tools/CATALOG_IMPORT.md).
+
 - 2026-11-28 deletion release: `delete_chore` safely archives a
   definition, cancels open jobs and stops future repeats while preserving pending
   reviews, earned points, ledger, rewards and history. Native card adds confirmed

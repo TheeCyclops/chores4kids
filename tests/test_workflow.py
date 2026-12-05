@@ -23,7 +23,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
 
     async def act(self, action, **payload):
         self.serial += 1
-        if action in ('review_chore', 'review_routine', 'undo_chore_approval'):
+        if action in ('review_chore', 'review_routine', 'undo_chore_approval', 'review_reward'):
             payload.setdefault('parent_id', 'dad')
         return await self.w.execute(action, dict(request_id=str(self.serial), **payload))
 
@@ -226,7 +226,10 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         for action in (self.store.reset_points(), self.store.approve_task('legacy'), self.store.assign_task('legacy', 'd')):
             with self.assertRaisesRegex(ValueError, 'legacy'):
                 await action
-        await self.store.buy_shop_item('x', 'reward')
+        request = await self.store.buy_shop_item('x', 'reward')
+        self.assertEqual(self.store.children[0].points, 70)
+        self.assertEqual(len(self.store.purchases), 1)
+        await self.act('review_reward', id=request['id'], revision=request['revision'], decision='approve')
         self.assertEqual(self.store.children[0].points, 60)
         self.assertEqual(len(self.store.purchases), 2)
 
@@ -243,7 +246,9 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('ledger', snapshot)
         self.assertNotIn('requests', snapshot)
         self.assertEqual(snapshot['capabilities'], {'undo_chore_approval': True, 'parent_attribution': True,
-                                                'multi_assignee_chores': True, 'delete_chore': True})
+                                                'multi_assignee_chores': True, 'delete_chore': True,
+                                                'rotation': True, 'manual_chore': True, 'images': True, 'reward_requests': True,
+                                                'catalog_import': True})
 
     async def test_stale_edit_rejected(self):
         await self.activate()
@@ -328,8 +333,9 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         async def delayed_save():
             await asyncio.sleep(0.001)
         self.store.async_save.side_effect = delayed_save
+        request = await self.store.buy_shop_item('x', 'reward')
         await asyncio.gather(self.act('check_step', run_id=self.routine_run()['id'], step_id='a'),
-                             self.store.buy_shop_item('x', 'reward'))
+                             self.act('review_reward', id=request['id'], revision=request['revision'], decision='approve'))
         self.assertEqual(self.store.children[0].points, 61)
         self.assertEqual(len(self.store.purchases), 2)
 
@@ -373,7 +379,8 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
     async def test_undo_spent_award_allows_negative_preserves_rewards(self):
         approved = await self.approved_chore()
         await self.act('adjust_points', child_id='x', amount=-63, reason='Test balance')
-        await self.store.buy_shop_item('x', 'reward')
+        request = await self.store.buy_shop_item('x', 'reward')
+        await self.act('review_reward', id=request['id'], revision=request['revision'], decision='approve')
         rewards = deepcopy((self.store.items, self.store.purchases))
         await self.act('undo_chore_approval', id=approved['id'], revision=approved['revision'])
         self.assertEqual([c.points for c in self.store.children], [-3, 25])
@@ -533,8 +540,9 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         async def slow_save():
             await asyncio.sleep(0.001)
         self.store.async_save.side_effect = slow_save
+        request = await self.store.buy_shop_item('x', 'reward')
         await asyncio.gather(self.act('undo_chore_approval', id=approved['id'], revision=approved['revision']),
-                             self.store.buy_shop_item('x', 'reward'))
+                             self.act('review_reward', id=request['id'], revision=request['revision'], decision='approve'))
         self.assertEqual(self.store.children[0].points, 60)
         self.assertEqual(len(self.store.purchases), 2)
 

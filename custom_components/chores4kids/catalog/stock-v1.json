@@ -1,0 +1,2451 @@
+{
+  "catalog_version": 1,
+  "license": "CC0-1.0",
+  "description": "Original generic suggestions. No automatic installation. Parents review suitability and supervision.",
+  "records": [
+    {
+      "kind": "definition",
+      "catalog_key": "chore.cat-food",
+      "version": 1,
+      "enabled": false,
+      "instructions": "With a grown-up, refill both food bowls using the measured portions every two days.",
+      "frequency_suggestion": "every_two_days",
+      "assistance": "ask_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Fill the cats food bowls",
+        "description": "With a grown-up, refill both food bowls using the measured portions every two days.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 2,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.litter-empty",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Disabled until a grown-up confirms safe robot-emptying steps, waste handling, and hygiene.",
+      "frequency_suggestion": "unconfirmed",
+      "assistance": "with_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Help empty the litter robot",
+        "description": "Disabled until a grown-up confirms safe robot-emptying steps, waste handling, and hygiene.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.litter-topup",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Disabled until a grown-up confirms the correct litter, safe amount, and hygiene steps.",
+      "frequency_suggestion": "unconfirmed",
+      "assistance": "with_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Help top up the litter robot",
+        "description": "Disabled until a grown-up confirms the correct litter, safe amount, and hygiene steps.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "custom.chore",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Agree a safe custom job, instructions, assistance, and points with a grown-up before enabling.",
+      "frequency_suggestion": "manual",
+      "assistance": "with_parent",
+      "image_key": "household-help",
+      "config": {
+        "title": "Custom household job", "description": "Review this draft together.",
+        "points": 1, "assignees": [], "categories": [], "enabled": false,
+        "image_key": "household-help", "manual": true, "assistance": "with_parent",
+        "schedule": {"basis": "calendar", "unit": "days", "every": 1,
+                     "anchor": "2026-01-01", "due_time": "18:00", "lead_days": 0,
+                     "weekdays": [], "once": false}
+      }
+    },
+    {
+      "kind": "routine", "catalog_key": "custom.routine", "version": 1,
+      "enabled": false, "image_key": "household-help",
+      "instructions": "Agree ordered safe steps, timing, people, and bonus before enabling.",
+      "frequency_suggestion": "review_required",
+      "config": {
+        "title": "Custom household routine", "people": [], "enabled": false,
+        "image_key": "household-help", "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "start_time": "16:00", "finish_time": "17:00", "bonus": 1,
+        "steps": [{"id": "custom-step-1", "title": "Review this step together",
+                   "points": 1, "duration_minutes": 0}]
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.PersonalCare",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "Personal Care",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.brush-teeth",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Brush every side, spit, and rinse the sink. Ask a grown-up to check.",
+      "frequency_suggestion": "twice_daily",
+      "assistance": "ask_parent",
+      "image_key": "personal-care",
+      "config": {
+        "title": "Brush your teeth",
+        "description": "Brush every side, spit, and rinse the sink. Ask a grown-up to check.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.PersonalCare"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "personal-care",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.wash-face",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use water and your own soft cloth, then pat dry.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "personal-care",
+      "config": {
+        "title": "Wash your face",
+        "description": "Use water and your own soft cloth, then pat dry.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.PersonalCare"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "personal-care",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.get-dressed",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Choose clothes for the weather and put pajamas away.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "personal-care",
+      "config": {
+        "title": "Get dressed",
+        "description": "Choose clothes for the weather and put pajamas away.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.PersonalCare"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "personal-care",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.comb-hair",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Gently tidy your hair. Ask for help with tangles.",
+      "frequency_suggestion": "daily",
+      "assistance": "ask_parent",
+      "image_key": "personal-care",
+      "config": {
+        "title": "Comb your hair",
+        "description": "Gently tidy your hair. Ask for help with tangles.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.PersonalCare"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "personal-care",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.wash-hands",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use soap, scrub all sides, rinse, and dry.",
+      "frequency_suggestion": "as_needed",
+      "assistance": "independent",
+      "image_key": "personal-care",
+      "config": {
+        "title": "Wash your hands",
+        "description": "Use soap, scrub all sides, rinse, and dry.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.PersonalCare"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "personal-care",
+        "assistance": "independent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.shower",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Ask a grown-up first. Check safe water temperature together.",
+      "frequency_suggestion": "as_needed",
+      "assistance": "with_parent",
+      "image_key": "personal-care",
+      "config": {
+        "title": "Shower or take a bath",
+        "description": "Ask a grown-up first. Check safe water temperature together.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.PersonalCare"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "personal-care",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.School",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "School",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.pack-backpack",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use your school checklist to pack books and supplies.",
+      "frequency_suggestion": "school_days",
+      "assistance": "ask_parent",
+      "image_key": "school",
+      "config": {
+        "title": "Pack your backpack",
+        "description": "Use your school checklist to pack books and supplies.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.School"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "school",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.unpack-backpack",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Put papers in the grown-up tray and supplies away.",
+      "frequency_suggestion": "school_days",
+      "assistance": "independent",
+      "image_key": "school",
+      "config": {
+        "title": "Unpack your backpack",
+        "description": "Put papers in the grown-up tray and supplies away.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.School"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "school",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.lunchbox",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Ask where leftovers go and place containers by the sink.",
+      "frequency_suggestion": "school_days",
+      "assistance": "ask_parent",
+      "image_key": "school",
+      "config": {
+        "title": "Empty your lunchbox",
+        "description": "Ask where leftovers go and place containers by the sink.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.School"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "school",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.homework",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Look at school work with a grown-up and make a plan.",
+      "frequency_suggestion": "school_days",
+      "assistance": "with_parent",
+      "image_key": "school",
+      "config": {
+        "title": "Homework check-in",
+        "description": "Look at school work with a grown-up and make a plan.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.School"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "school",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.reading",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Read or listen for the time agreed with a grown-up.",
+      "frequency_suggestion": "daily",
+      "assistance": "ask_parent",
+      "image_key": "school",
+      "config": {
+        "title": "Read or share a book",
+        "description": "Read or listen for the time agreed with a grown-up.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.School"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "school",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.water-bottle",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Empty and rinse it. Ask whether it needs washing before refilling.",
+      "frequency_suggestion": "school_days",
+      "assistance": "ask_parent",
+      "image_key": "school",
+      "config": {
+        "title": "Prepare your water bottle",
+        "description": "Empty and rinse it. Ask whether it needs washing before refilling.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.School"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "school",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.Bedroom",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "Bedroom",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.make-bed",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Pull up your blanket and straighten your pillow.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "bedroom",
+      "config": {
+        "title": "Make your bed",
+        "description": "Pull up your blanket and straighten your pillow.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.Bedroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bedroom",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.toys-away",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Match toys to bins and leave walking paths clear.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "bedroom",
+      "config": {
+        "title": "Put toys away",
+        "description": "Match toys to bins and leave walking paths clear.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.Bedroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bedroom",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.bedroom-floor",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Put belongings away. Leave sharp or unknown objects for adults.",
+      "frequency_suggestion": "daily",
+      "assistance": "ask_parent",
+      "image_key": "bedroom",
+      "config": {
+        "title": "Clear your bedroom floor",
+        "description": "Put belongings away. Leave sharp or unknown objects for adults.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.Bedroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bedroom",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.pajamas",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Choose clean pajamas and put clothes in their place.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "bedroom",
+      "config": {
+        "title": "Put on pajamas",
+        "description": "Choose clean pajamas and put clothes in their place.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.Bedroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bedroom",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.choose-clothes",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Check the weather and set out a comfortable outfit.",
+      "frequency_suggestion": "daily",
+      "assistance": "ask_parent",
+      "image_key": "bedroom",
+      "config": {
+        "title": "Choose tomorrow clothes",
+        "description": "Check the weather and set out a comfortable outfit.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.Bedroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bedroom",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.bedding",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Every two weeks, help a grown-up remove sheets and fit clean bedding.",
+      "frequency_suggestion": "biweekly",
+      "assistance": "with_parent",
+      "image_key": "bedroom",
+      "config": {
+        "title": "Help change bedding",
+        "description": "Every two weeks, help a grown-up remove sheets and fit clean bedding.",
+        "points": 5,
+        "assignees": [],
+        "categories": [
+          "category.Bedroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 2,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bedroom",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.PetsBirds",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "Pets & Birds",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.dog-water",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Refresh water only the way a grown-up shows you.",
+      "frequency_suggestion": "daily",
+      "assistance": "with_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Check dog water",
+        "description": "Refresh water only the way a grown-up shows you.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.dog-feed",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use only the food and measured portion a grown-up gives you.",
+      "frequency_suggestion": "twice_daily",
+      "assistance": "with_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Help feed the dog",
+        "description": "Use only the food and measured portion a grown-up gives you.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.dog-walk",
+      "version": 1,
+      "enabled": false,
+      "instructions": "A grown-up manages the leash and route. Stay together.",
+      "frequency_suggestion": "daily",
+      "assistance": "with_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Walk the dog together",
+        "description": "A grown-up manages the leash and route. Stay together.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.cat-water",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Ask a grown-up to show you how to refresh the bowls.",
+      "frequency_suggestion": "daily",
+      "assistance": "with_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Check cat water",
+        "description": "Ask a grown-up to show you how to refresh the bowls.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.litter",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Disabled until a grown-up confirms safe litter-robot checking, supplies, and hygiene.",
+      "frequency_suggestion": "unconfirmed",
+      "assistance": "with_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Check the litter robot",
+        "description": "Disabled until a grown-up confirms safe litter-robot checking, supplies, and hygiene.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.bird-feed",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Disabled until a grown-up confirms species, foods, portions, and bowl routine.",
+      "frequency_suggestion": "unconfirmed",
+      "assistance": "with_parent",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Help with bird food",
+        "description": "Disabled until a grown-up confirms species, foods, portions, and bowl routine.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.bird-outing",
+      "version": 1,
+      "enabled": false,
+      "instructions": "A grown-up checks room hazards and doors, then starts this manually.",
+      "frequency_suggestion": "manual",
+      "assistance": "parent_only",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Supervised bird outing",
+        "description": "A grown-up checks room hazards and doors, then starts this manually.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "parent_only",
+        "manual": true,
+        "linked_return_id": "chore.bird-return"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.bird-return",
+      "version": 1,
+      "enabled": false,
+      "instructions": "A grown-up supervises a calm return, checks every bird, and secures the enclosure.",
+      "frequency_suggestion": "manual",
+      "assistance": "parent_only",
+      "image_key": "pets-birds",
+      "config": {
+        "title": "Return birds safely",
+        "description": "A grown-up supervises a calm return, checks every bird, and secures the enclosure.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.PetsBirds"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "pets-birds",
+        "assistance": "parent_only",
+        "manual": true
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.LivingSpaces",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "Living Spaces",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.cushions",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Replace cushions and fold the throw blanket.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "living-spaces",
+      "config": {
+        "title": "Straighten cushions",
+        "description": "Replace cushions and fold the throw blanket.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.LivingSpaces"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "living-spaces",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.living-toys",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Put games away with all their pieces.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "living-spaces",
+      "config": {
+        "title": "Tidy shared toys",
+        "description": "Put games away with all their pieces.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.LivingSpaces"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "living-spaces",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.books",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Shelve books gently without bending pages.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "living-spaces",
+      "config": {
+        "title": "Put books away",
+        "description": "Shelve books gently without bending pages.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.LivingSpaces"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "living-spaces",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.dust-low",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use a dry cloth on an approved low shelf. No sprays or climbing.",
+      "frequency_suggestion": "weekly",
+      "assistance": "ask_parent",
+      "image_key": "living-spaces",
+      "config": {
+        "title": "Dust a low shelf",
+        "description": "Use a dry cloth on an approved low shelf. No sprays or climbing.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.LivingSpaces"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "living-spaces",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.sweep",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Sweep crumbs into a dustpan. Leave sharp pieces for adults.",
+      "frequency_suggestion": "weekly",
+      "assistance": "ask_parent",
+      "image_key": "living-spaces",
+      "config": {
+        "title": "Sweep a small area",
+        "description": "Sweep crumbs into a dustpan. Leave sharp pieces for adults.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.LivingSpaces"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "living-spaces",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.vacuum",
+      "version": 1,
+      "enabled": false,
+      "instructions": "A grown-up checks the cord and vacuum. Clean only the agreed area.",
+      "frequency_suggestion": "weekly",
+      "assistance": "with_parent",
+      "image_key": "living-spaces",
+      "config": {
+        "title": "Help vacuum",
+        "description": "A grown-up checks the cord and vacuum. Clean only the agreed area.",
+        "points": 4,
+        "assignees": [],
+        "categories": [
+          "category.LivingSpaces"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "living-spaces",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.KitchenDining",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "Kitchen & Dining",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.set-table",
+      "version": 1,
+      "enabled": false,
+      "instructions": "A grown-up starts this manually. Set safe dishes and napkins; adults handle knives.",
+      "frequency_suggestion": "manual",
+      "assistance": "with_parent",
+      "image_key": "kitchen-dining",
+      "config": {
+        "title": "Set the table",
+        "description": "A grown-up starts this manually. Set safe dishes and napkins; adults handle knives.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.KitchenDining"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "kitchen-dining",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.clear-place",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Carry safe dishes one at a time. Ask about heavy or hot items.",
+      "frequency_suggestion": "daily",
+      "assistance": "ask_parent",
+      "image_key": "kitchen-dining",
+      "config": {
+        "title": "Clear your place",
+        "description": "Carry safe dishes one at a time. Ask about heavy or hot items.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.KitchenDining"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "kitchen-dining",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.wipe-table",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use a grown-up-provided damp cloth, not cleaning chemicals.",
+      "frequency_suggestion": "daily",
+      "assistance": "ask_parent",
+      "image_key": "kitchen-dining",
+      "config": {
+        "title": "Wipe the table",
+        "description": "Use a grown-up-provided damp cloth, not cleaning chemicals.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.KitchenDining"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "kitchen-dining",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.dishwasher",
+      "version": 1,
+      "enabled": false,
+      "instructions": "An adult removes sharp and hot items first. Use low shelves.",
+      "frequency_suggestion": "daily",
+      "assistance": "with_parent",
+      "image_key": "kitchen-dining",
+      "config": {
+        "title": "Help unload safe dishes",
+        "description": "An adult removes sharp and hot items first. Use low shelves.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.KitchenDining"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "kitchen-dining",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.snack",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Wash hands. Adults handle heat and sharp tools.",
+      "frequency_suggestion": "as_needed",
+      "assistance": "with_parent",
+      "image_key": "kitchen-dining",
+      "config": {
+        "title": "Help prepare a snack",
+        "description": "Wash hands. Adults handle heat and sharp tools.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.KitchenDining"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "kitchen-dining",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.napkins",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Fill the holder with clean napkins and return extras.",
+      "frequency_suggestion": "weekly",
+      "assistance": "independent",
+      "image_key": "kitchen-dining",
+      "config": {
+        "title": "Refill napkins",
+        "description": "Fill the holder with clean napkins and return extras.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.KitchenDining"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "kitchen-dining",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.Bathroom",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "Bathroom",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.sink",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use a grown-up-provided damp cloth. Leave cleaners and medicines alone.",
+      "frequency_suggestion": "weekly",
+      "assistance": "with_parent",
+      "image_key": "bathroom",
+      "config": {
+        "title": "Wipe the bathroom sink",
+        "description": "Use a grown-up-provided damp cloth. Leave cleaners and medicines alone.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.Bathroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bathroom",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.towel",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Spread your towel on its hook or rail to dry.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "bathroom",
+      "config": {
+        "title": "Hang your towel",
+        "description": "Spread your towel on its hook or rail to dry.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.Bathroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bathroom",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.bath-toys",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Drain toys with help and leave them in the drying spot.",
+      "frequency_suggestion": "as_needed",
+      "assistance": "ask_parent",
+      "image_key": "bathroom",
+      "config": {
+        "title": "Put bath toys away",
+        "description": "Drain toys with help and leave them in the drying spot.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.Bathroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bathroom",
+        "assistance": "ask_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.toilet-paper",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Put a spare roll in the agreed dry place.",
+      "frequency_suggestion": "weekly",
+      "assistance": "independent",
+      "image_key": "bathroom",
+      "config": {
+        "title": "Refill toilet paper",
+        "description": "Put a spare roll in the agreed dry place.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.Bathroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bathroom",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.bathroom-bin",
+      "version": 1,
+      "enabled": false,
+      "instructions": "A grown-up checks the contents and ties the bag. Wash hands.",
+      "frequency_suggestion": "weekly",
+      "assistance": "with_parent",
+      "image_key": "bathroom",
+      "config": {
+        "title": "Help empty a bathroom bin",
+        "description": "A grown-up checks the contents and ties the bag. Wash hands.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.Bathroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bathroom",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.bathroom-floor",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Put personal items away and tell an adult about wet floors.",
+      "frequency_suggestion": "daily",
+      "assistance": "ask_parent",
+      "image_key": "bathroom",
+      "config": {
+        "title": "Clear bathroom belongings",
+        "description": "Put personal items away and tell an adult about wet floors.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.Bathroom"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "bathroom",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.Laundry",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "Laundry",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.hamper",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Check pockets with a grown-up and put dirty clothes in the hamper.",
+      "frequency_suggestion": "daily",
+      "assistance": "ask_parent",
+      "image_key": "laundry",
+      "config": {
+        "title": "Put clothes in the hamper",
+        "description": "Check pockets with a grown-up and put dirty clothes in the hamper.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.Laundry"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "laundry",
+        "assistance": "ask_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.sort-laundry",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use a grown-up sorting plan. Adults handle detergents and controls.",
+      "frequency_suggestion": "weekly",
+      "assistance": "with_parent",
+      "image_key": "laundry",
+      "config": {
+        "title": "Sort laundry together",
+        "description": "Use a grown-up sorting plan. Adults handle detergents and controls.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.Laundry"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "laundry",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.match-socks",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Pair matching socks and leave unmatched ones in a waiting basket.",
+      "frequency_suggestion": "weekly",
+      "assistance": "independent",
+      "image_key": "laundry",
+      "config": {
+        "title": "Match socks",
+        "description": "Pair matching socks and leave unmatched ones in a waiting basket.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.Laundry"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "laundry",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.fold-towels",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Flatten, fold, and stack clean towels on a low shelf.",
+      "frequency_suggestion": "weekly",
+      "assistance": "independent",
+      "image_key": "laundry",
+      "config": {
+        "title": "Fold small towels",
+        "description": "Flatten, fold, and stack clean towels on a low shelf.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.Laundry"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "laundry",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.put-laundry",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use the right drawers. Leave high shelves for adults.",
+      "frequency_suggestion": "weekly",
+      "assistance": "independent",
+      "image_key": "laundry",
+      "config": {
+        "title": "Put clean clothes away",
+        "description": "Use the right drawers. Leave high shelves for adults.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.Laundry"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "laundry",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.laundry-basket",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Ask an adult to check the load and path. No heavy loads or stairs alone.",
+      "frequency_suggestion": "weekly",
+      "assistance": "with_parent",
+      "image_key": "laundry",
+      "config": {
+        "title": "Carry a light laundry basket",
+        "description": "Ask an adult to check the load and path. No heavy loads or stairs alone.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.Laundry"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "laundry",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "category",
+      "catalog_key": "category.HouseholdHelp",
+      "version": 1,
+      "enabled": false,
+      "config": {
+        "name": "Household Help",
+        "color": "#4E8376"
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.shoes",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Pair shoes in their spot and leave the doorway clear.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "household-help",
+      "config": {
+        "title": "Put shoes away",
+        "description": "Pair shoes in their spot and leave the doorway clear.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.HouseholdHelp"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "household-help",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.coat",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use a reachable hook and put your bag away.",
+      "frequency_suggestion": "daily",
+      "assistance": "independent",
+      "image_key": "household-help",
+      "config": {
+        "title": "Hang your coat",
+        "description": "Use a reachable hook and put your bag away.",
+        "points": 1,
+        "assignees": [],
+        "categories": [
+          "category.HouseholdHelp"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "household-help",
+        "assistance": "independent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.recycling",
+      "version": 1,
+      "enabled": false,
+      "instructions": "An adult checks items first. No glass, sharp cans, or batteries.",
+      "frequency_suggestion": "weekly",
+      "assistance": "with_parent",
+      "image_key": "household-help",
+      "config": {
+        "title": "Sort safe recycling",
+        "description": "An adult checks items first. No glass, sharp cans, or batteries.",
+        "points": 3,
+        "assignees": [],
+        "categories": [
+          "category.HouseholdHelp"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "household-help",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.plants",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Use the amount a grown-up measures for the chosen plant.",
+      "frequency_suggestion": "weekly",
+      "assistance": "with_parent",
+      "image_key": "household-help",
+      "config": {
+        "title": "Water a plant together",
+        "description": "Use the amount a grown-up measures for the chosen plant.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.HouseholdHelp"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "weeks",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "household-help",
+        "assistance": "with_parent",
+        "manual": false
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.mail",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Go with a grown-up and put unopened mail in the tray.",
+      "frequency_suggestion": "as_needed",
+      "assistance": "with_parent",
+      "image_key": "household-help",
+      "config": {
+        "title": "Bring in mail together",
+        "description": "Go with a grown-up and put unopened mail in the tray.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.HouseholdHelp"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "household-help",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "definition",
+      "catalog_key": "chore.help-check",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Agree on one small safe job and when it is finished.",
+      "frequency_suggestion": "as_needed",
+      "assistance": "with_parent",
+      "image_key": "household-help",
+      "config": {
+        "title": "Ask how you can help",
+        "description": "Agree on one small safe job and when it is finished.",
+        "points": 2,
+        "assignees": [],
+        "categories": [
+          "category.HouseholdHelp"
+        ],
+        "schedule": {
+          "basis": "calendar",
+          "unit": "days",
+          "every": 1,
+          "anchor": "2026-01-01",
+          "due_time": "18:00",
+          "lead_days": 0,
+          "weekdays": [],
+          "once": false
+        },
+        "enabled": false,
+        "image_key": "household-help",
+        "assistance": "with_parent",
+        "manual": true
+      }
+    },
+    {
+      "kind": "routine",
+      "catalog_key": "routine.morning",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Follow the steps in order. Each step earns 1 point; a grown-up reviews the on-time bonus.",
+      "image_key": "personal-care",
+      "frequency_suggestion": "daily",
+      "config": {
+        "title": "Morning launch",
+        "people": [],
+        "steps": [
+          {
+            "id": "morning-1",
+            "title": "Make your bed",
+            "points": 1,
+            "chore_key": "chore.make-bed",
+            "duration_minutes": 0
+          },
+          {
+            "id": "morning-2",
+            "title": "Wash your face",
+            "points": 1,
+            "chore_key": "chore.wash-face",
+            "duration_minutes": 0
+          },
+          {
+            "id": "morning-3",
+            "title": "Brush your teeth",
+            "points": 1,
+            "chore_key": "chore.brush-teeth",
+            "duration_minutes": 0
+          },
+          {
+            "id": "morning-4",
+            "title": "Get dressed",
+            "points": 1,
+            "chore_key": "chore.get-dressed",
+            "duration_minutes": 0
+          },
+          {
+            "id": "morning-5",
+            "title": "Comb your hair",
+            "points": 1,
+            "chore_key": "chore.comb-hair",
+            "duration_minutes": 0
+          },
+          {
+            "id": "morning-6",
+            "title": "Pack your backpack",
+            "points": 1,
+            "chore_key": "chore.pack-backpack",
+            "duration_minutes": 0
+          },
+          {
+            "id": "morning-7",
+            "title": "Prepare your water bottle",
+            "points": 1,
+            "chore_key": "chore.water-bottle",
+            "duration_minutes": 0
+          }
+        ],
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "start_time": "06:30",
+        "finish_time": "08:00",
+        "bonus": 5,
+        "enabled": false,
+        "image_key": "personal-care"
+      }
+    },
+    {
+      "kind": "routine",
+      "catalog_key": "routine.afterschool",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Follow the steps in order. Each step earns 1 point; a grown-up reviews the on-time bonus.",
+      "image_key": "school",
+      "frequency_suggestion": "daily",
+      "config": {
+        "title": "After-school reset",
+        "people": [],
+        "steps": [
+          {
+            "id": "afterschool-1",
+            "title": "Put shoes away",
+            "points": 1,
+            "chore_key": "chore.shoes",
+            "duration_minutes": 0
+          },
+          {
+            "id": "afterschool-2",
+            "title": "Hang your coat",
+            "points": 1,
+            "chore_key": "chore.coat",
+            "duration_minutes": 0
+          },
+          {
+            "id": "afterschool-3",
+            "title": "Unpack your backpack",
+            "points": 1,
+            "chore_key": "chore.unpack-backpack",
+            "duration_minutes": 0
+          },
+          {
+            "id": "afterschool-4",
+            "title": "Empty your lunchbox",
+            "points": 1,
+            "chore_key": "chore.lunchbox",
+            "duration_minutes": 0
+          },
+          {
+            "id": "afterschool-5",
+            "title": "Homework check-in",
+            "points": 1,
+            "chore_key": "chore.homework",
+            "duration_minutes": 0
+          }
+        ],
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "start_time": "15:00",
+        "finish_time": "18:00",
+        "bonus": 5,
+        "enabled": false,
+        "image_key": "school"
+      }
+    },
+    {
+      "kind": "routine",
+      "catalog_key": "routine.bedtime",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Follow the steps in order. Each step earns 1 point; a grown-up reviews the on-time bonus.",
+      "image_key": "bedroom",
+      "frequency_suggestion": "daily",
+      "config": {
+        "title": "Bedtime wind-down",
+        "people": [],
+        "steps": [
+          {
+            "id": "bedtime-1",
+            "title": "Put toys away",
+            "points": 1,
+            "chore_key": "chore.toys-away",
+            "duration_minutes": 0
+          },
+          {
+            "id": "bedtime-2",
+            "title": "Choose tomorrow clothes",
+            "points": 1,
+            "chore_key": "chore.choose-clothes",
+            "duration_minutes": 0
+          },
+          {
+            "id": "bedtime-3",
+            "title": "Put on pajamas",
+            "points": 1,
+            "chore_key": "chore.pajamas",
+            "duration_minutes": 0
+          },
+          {
+            "id": "bedtime-4",
+            "title": "Brush your teeth",
+            "points": 1,
+            "chore_key": "chore.brush-teeth",
+            "duration_minutes": 0
+          },
+          {
+            "id": "bedtime-5",
+            "title": "Read or share a book",
+            "points": 1,
+            "chore_key": "chore.reading",
+            "duration_minutes": 0
+          },
+          {
+            "id": "bedtime-6",
+            "title": "Hang your towel",
+            "points": 1,
+            "chore_key": "chore.towel",
+            "duration_minutes": 0
+          }
+        ],
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "start_time": "18:30",
+        "finish_time": "20:30",
+        "bonus": 6,
+        "enabled": false,
+        "image_key": "bedroom"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.music",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "Choose music",
+        "cost": 10,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.tv30",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "TV time: 30 minutes",
+        "cost": 15,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.tv60",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "TV time: 60 minutes",
+        "cost": 25,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.educationaltablet30",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "Educational tablet: 30 minutes",
+        "cost": 25,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.moviechoice",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "Choose a movie",
+        "cost": 50,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.dinner",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "Choose dinner",
+        "cost": 100,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.familygame",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "Complete family game",
+        "cost": 150,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.youtube30",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "YouTube: 30 minutes",
+        "cost": 200,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.tablet30",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "Tablet: 30 minutes",
+        "cost": 250,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.parentday1",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "Activity day with parent: slot 1",
+        "cost": 500,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    },
+    {
+      "kind": "reward",
+      "catalog_key": "reward.parentday2",
+      "version": 1,
+      "enabled": false,
+      "instructions": "Draft only. A grown-up agrees choice, timing, content, and availability before use.",
+      "config": {
+        "name": "Activity day with parent: slot 2",
+        "cost": 500,
+        "image": "/local/chores4kids-assets/rewards.svg"
+      }
+    }
+  ]
+}

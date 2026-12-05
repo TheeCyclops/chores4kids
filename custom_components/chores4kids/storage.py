@@ -10,6 +10,7 @@ import asyncio
 import logging
 import unicodedata
 import re
+from copy import deepcopy
 
 from .const import STORAGE_KEY, STORAGE_VERSION
 from .workflow import Workflow, WriteLock, locked_store_method
@@ -1755,7 +1756,11 @@ class KidsChoresStore:
             # Never fail deletion because of cleanup
             pass
 
-    async def buy_shop_item(self, child_id: str, item_id: str):
+    async def buy_shop_item(self, child_id: str, item_id: str, request_id=None, actor_id=None):
+        if self.workflow.data['active']:
+            return await self.workflow.execute('request_reward', dict(
+                request_id=request_id or str(uuid4()), child_id=child_id,
+                item_id=item_id, actor_id=actor_id))
         child = self._get_child(child_id)
         it = self._get_item(item_id)
         price = int(it.price)
@@ -1778,6 +1783,31 @@ class KidsChoresStore:
         except Exception:
             pass
         return pur
+
+    async def async_dispatch_reward_actions(self):
+        """Claim durably before scheduling: retries/restarts never repeat an action.
+
+        A crash after the claim may lose an action. External HA services cannot
+        participate in our transaction, so at-most-once is the safe policy.
+        """
+        async with self.workflow_lock.held():
+            for identifier, dispatch in self.workflow.data.get('reward_action_dispatches', {}).items():
+                request = self.workflow.data.get('reward_requests', {}).get(identifier, {})
+                if dispatch.get('claimed_at') or request.get('status') != 'approved':
+                    continue
+                dispatch['claimed_at'] = self.workflow.now().isoformat()
+                try:
+                    await self.async_save()
+                except Exception:
+                    dispatch['claimed_at'] = None
+                    _LOGGER.exception('Could not persist reward action claim')
+                    continue
+                coroutine = self._run_actions(deepcopy(dispatch['actions']))
+                try:
+                    self.hass.async_create_task(coroutine)
+                except Exception:
+                    coroutine.close()
+                    _LOGGER.exception('Could not schedule claimed reward actions; not retrying')
 
     async def clear_shop_history(self, child_id: Optional[str] = None):
         """Clear purchase history. If child_id is provided, clear only entries for that child."""
@@ -1930,6 +1960,7 @@ class ShopItem:
     image: str = ""
     active: bool = True
     actions: List[Dict[str, Any]] = field(default_factory=list)
+    image_key: str = ""
 
 @dataclass
 class Purchase:
@@ -1947,5 +1978,5 @@ class Purchase:
 
 # Serialize public store mutations with workflow accounting and reward purchases.
 for _name, _method in list(vars(KidsChoresStore).items()):
-    if asyncio.iscoroutinefunction(_method) and not _name.startswith('_') and _name not in ('async_load', 'async_save'):
+    if asyncio.iscoroutinefunction(_method) and not _name.startswith('_') and _name not in ('async_load', 'async_save', 'async_dispatch_reward_actions'):
         setattr(KidsChoresStore, _name, locked_store_method(_method))

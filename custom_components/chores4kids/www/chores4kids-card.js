@@ -1789,6 +1789,25 @@ class Chores4KidsDevCard extends LitElement {
 		}
 	}
 
+	async _reviewWorkflowReward(request, decision){
+		if (this._mode !== 'admin' || !this.hass?.user?.is_admin || this._wfBusy) return;
+		const parent = this._wfRewardParents?.[request.id];
+		if (!['dad','mom'].includes(parent)) { this._wfError='Select Dad or Mom before reviewing.'; this.requestUpdate(); return; }
+		return this._workflowAction('review_reward', {id:request.id,revision:request.revision,decision,parent_id:parent});
+	}
+
+	_renderRewardRequests(w, person, admin, pendingOnly=false){
+		const name = id => this._store.children.find(c=>c.id===id)?.name || 'Unavailable person';
+		const requests = Object.values(w.reward_requests || {}).filter(r=>(admin || r.child_id===person) && (!pendingOnly || r.status==='awaiting_approval'));
+		return html`<h3>Reward requests</h3><p>Points are spent only after a parent approves.</p>
+			${requests.length ? requests.map(r=>html`<section class="section" data-reward-request=${r.id}><b>${r.title}</b> · ${name(r.child_id)} · ${r.price} points · ${r.status.replaceAll('_',' ')}
+				${r.reviewed_parent_name ? html`<span> · Reviewed by ${r.reviewed_parent_name}</span>` : ''}
+				${r.rejection_reason ? html`<p>Reward changed or unavailable. Submit a fresh request.</p>` : ''}
+				${admin && r.status==='awaiting_approval' ? html`<label>Reviewing parent <select aria-label=${'Reviewing parent for ' + r.title} @change=${e=>{this._wfRewardParents={...this._wfRewardParents,[r.id]:e.target.value};this.requestUpdate();}}>
+					<option value="">Select Dad or Mom</option><option value="dad" ?selected=${this._wfRewardParents?.[r.id]==='dad'}>Dad</option><option value="mom" ?selected=${this._wfRewardParents?.[r.id]==='mom'}>Mom</option></select></label>
+					<button ?disabled=${this._wfBusy} @click=${()=>this._reviewWorkflowReward(r,'approve')}>Approve reward</button><button ?disabled=${this._wfBusy} @click=${()=>this._reviewWorkflowReward(r,'reject')}>Reject reward</button>` : ''}</section>`) : html`<p>No reward requests.</p>`}`;
+	}
+
 	_renderWorkflow(w){
 		const children = this._store.children;
 		const admin = this._mode === 'admin' && this.hass?.user?.is_admin;
@@ -1818,8 +1837,11 @@ class Chores4KidsDevCard extends LitElement {
 			${tab === 'Approvals' && admin ? html`<h3>Chore approvals</h3>${Object.values(w.occurrences).filter(o=>o.status==='awaiting_approval').map(o=>html`<p>${o.title} · Done by ${name(o.completed_by)} · Originally ${name(o.original_assignee)} · ${o.points} points
 				<button ?disabled=${this._wfBusy} @click=${()=>this._workflowAction('review_chore',{id:o.id,decision:'approve'})}>Approve</button><button ?disabled=${this._wfBusy} @click=${()=>this._workflowAction('review_chore',{id:o.id,decision:'reject'})}>Reject</button></p>`)}
 				<h3>Routine bonuses</h3>${Object.values(w.runs).filter(r=>r.bonus_status==='awaiting_approval').map(r=>html`<p>${r.title} · ${name(r.child_id)} · ${new Date(r.starts_at).toLocaleDateString()} · ${r.bonus} bonus points
-				<button ?disabled=${this._wfBusy} @click=${()=>this._workflowAction('review_routine',{run_id:r.id,decision:'approve'})}>Approve bonus</button><button ?disabled=${this._wfBusy} @click=${()=>this._workflowAction('review_routine',{run_id:r.id,decision:'reject'})}>Reject bonus</button></p>`)}` : ''}
-			${tab === 'Rewards' ? html`<h3>Rewards</h3>${this._store.items.filter(i=>i.active).map(i=>html`<p>${i.title} · ${i.price} points <button ?disabled=${!person || Number(children.find(c=>c.id===person)?.points)<Number(i.price) || this._buyingItemId===i.id} @click=${()=>this._buy(i,person)}>Buy</button></p>`)}
+				<button ?disabled=${this._wfBusy} @click=${()=>this._workflowAction('review_routine',{run_id:r.id,decision:'approve'})}>Approve bonus</button><button ?disabled=${this._wfBusy} @click=${()=>this._workflowAction('review_routine',{run_id:r.id,decision:'reject'})}>Reject bonus</button></p>`)}
+				${this._renderRewardRequests(w,person,admin,true)}` : ''}
+			${tab === 'Rewards' ? html`<h3>Rewards</h3>${this._store.items.filter(i=>i.active).map(i=>html`<p>${i.image_key && /^[a-z0-9_-]+$/i.test(i.image_key) ? html`<img src=${'/local/chores4kids-assets/'+i.image_key+'.svg'} alt="" width="64" height="64" loading="lazy">` : ''}${i.title} · ${i.price} points <button ?disabled=${this._wfBusy || !person || Number(children.find(c=>c.id===person)?.points)<Number(i.price) || Object.values(w.reward_requests||{}).some(r=>r.child_id===person && r.item_id===i.id && r.status==='awaiting_approval')} @click=${()=>this._workflowAction('request_reward',{child_id:person,item_id:i.id})}>Request</button></p>`)}
+				${this._renderRewardRequests(w,person,admin)}
+				<h3>Purchase history</h3>${(this._store.purchases||[]).filter(p=>admin || p.child_id===person).map(p=>html`<p>${p.title} · ${name(p.child_id)} · ${p.price} points</p>`)}
 				${admin ? html`<button @click=${()=>{this._shopModalOpen=true;this.requestUpdate();}}>Manage rewards</button>${this._renderShopModal()}` : ''}` : ''}
 			${tab === 'Archive' && admin ? html`<h3>Archived chores (read only)</h3>${Object.values(this.hass.states).flatMap(s=>s.attributes?.archived_tasks||[]).map(t=>html`<p>${t.title} · ${t.status} · ${name(t.assigned_to)} · ${t.points} points</p>`)}
 				${Object.values(w.occurrences).filter(o=>w.definitions[o.definition_id]?.deleted_at).map(o=>html`<p>${o.title} · ${o.status} · ${name(o.completed_by || o.original_assignee)} · ${o.points} points</p>`)}` : ''}
@@ -3862,6 +3884,9 @@ class Chores4KidsDevCard extends LitElement {
 	async _buy(item, childId){
 		if(!this._pointsEnabled()) return;
 		if(!item?.id || !childId) return;
+		if(Object.values(this.hass?.states||{}).some(s=>s.attributes?.schema_version===2 && s.attributes.active)) {
+			return this._workflowAction('request_reward',{child_id:childId,item_id:item.id});
+		}
 		if(this._buyingItemId===item.id) return;
 		const cooldownMs = 5000;
 		this._buyingItemId = item.id;
