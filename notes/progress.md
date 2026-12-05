@@ -1,5 +1,13 @@
 # Chores4Kids progress
 
+2026-12-05 release preparation: `v0.1.19` packages the same-day assignment fix,
+ordinary recurrence guard, explicit multiple-daily jobs, HA clock/confirmed-job
+metadata and 28 specific pictures. All 193 backend tests and bundled-card
+desktop/narrow Chrome checks pass; both card copies match. Companion MagicMirror
+`2dcf5905` is already pushed. Publication/package verification is recorded after
+completion. No HA installation, restart or household-state mutation performed.
+See [release notes](releases/v0.1.19.md).
+
 2026-12-05 ordinary recurrence correction (source only): completing an overdue
 calendar job counts for its submission day; next ordinary recurrence advances
 beyond that day. Early-availability windows cannot create another ordinary job on
