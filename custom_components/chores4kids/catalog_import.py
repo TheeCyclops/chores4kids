@@ -201,6 +201,26 @@ class CatalogImporter:
                 duplicates += [t.id for t in self.store.tasks if t.title.strip().casefold() == name]
             duplicates += [e['id'] for e in planned if e is not entry and e['kind'] == kind and
                            e['config'].get(namefield, '').strip().casefold() == name]
+            # AM/PM dog feeds intentionally share a child-friendly title, but
+            # remain separate, independently scheduled/rotating definitions.
+            if kind == 'definition' and entry['catalog_key'] == 'chore.dog-feed':
+                prefix, _, period = entry['import_key'].rpartition('/')
+                sibling_key = prefix + '/' + ('pm' if period == 'am' else 'am')
+                if period in ('am', 'pm'):
+                    def sibling_time(candidate):
+                        previous = candidate.get('previous')
+                        old = candidate.get('old') or {}
+                        if previous and 'schedule' in previous['last_values'] and old.get('schedule') != previous['last_values']['schedule']:
+                            return old.get('schedule', {}).get('due_time')
+                        return candidate['config'].get('schedule', old.get('schedule', {})).get('due_time')
+                    siblings = [e for e in planned if e['import_key'] == sibling_key and
+                                e['catalog_key'] == entry['catalog_key'] and
+                                sibling_time(e) != effective.get('schedule', {}).get('due_time')]
+                    siblings += [dict(id=v['id']) for key, v in registry.items() if key == sibling_key and
+                                 not any(e['import_key'] == key for e in planned) and
+                                 v['kind'] == kind and v['catalog_key'] == entry['catalog_key'] and
+                                 collections[kind].get(v['id'], {}).get('schedule', {}).get('due_time') != effective.get('schedule', {}).get('due_time')]
+                    duplicates = [identifier for identifier in duplicates if identifier not in {sibling['id'] for sibling in siblings}]
             unresolved = not old and bool(duplicates) and entry['import_key'] not in confirmed
             blocked |= unresolved
             entry['effective'] = effective

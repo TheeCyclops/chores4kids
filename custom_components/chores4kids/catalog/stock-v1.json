@@ -13,7 +13,7 @@
       "assistance": "ask_parent",
       "image_key": "cat",
       "config": {
-        "title": "Fill the cats food bowls",
+        "title": "Feed the cats",
         "description": "With a grown-up, refill both food bowls using the measured portions every two days.",
         "points": 3,
         "assignees": [],
@@ -840,7 +840,7 @@
       "assistance": "with_parent",
       "image_key": "dog",
       "config": {
-        "title": "Help feed the dog",
+        "title": "Feed the dog",
         "description": "Use only the food and measured portion a grown-up gives you.",
         "points": 2,
         "assignees": [],
@@ -2111,7 +2111,7 @@
       "image_key": "personal-care",
       "frequency_suggestion": "daily",
       "config": {
-        "title": "Morning launch",
+        "title": "Wakeup routine",
         "people": [],
         "steps": [
           {
@@ -2189,7 +2189,7 @@
       "image_key": "school",
       "frequency_suggestion": "daily",
       "config": {
-        "title": "After-school reset",
+        "title": "After school",
         "people": [],
         "steps": [
           {
@@ -2253,7 +2253,7 @@
       "image_key": "bedroom",
       "frequency_suggestion": "daily",
       "config": {
-        "title": "Bedtime wind-down",
+        "title": "Bedtime",
         "people": [],
         "steps": [
           {

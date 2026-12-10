@@ -71,7 +71,7 @@ class MultiAssignmentTests(unittest.IsolatedAsyncioTestCase):
         self.now = self.now.replace(day=24)
         await self.act('tick')
         self.assertEqual(len(self.jobs('x')), 2)
-        self.assertEqual(len(self.jobs('k')), 1)
+        self.assertEqual(len(self.jobs('k')), 2)
         await self.approve(self.jobs('x')[-1])
         self.now = self.now.replace(day=25)
         await self.act('tick')
@@ -107,7 +107,7 @@ class MultiAssignmentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.w.data['definitions'][definition['id']]['assignment_cursors'], cursors)
         self.assertEqual([o for o in self.jobs() if o['id'] != x['id']], unaffected)
 
-    async def test_overdue_takeover_preserves_original_stream_and_requires_approval(self):
+    async def test_overdue_personal_jobs_stay_reserved_to_each_owner(self):
         definition = await self.chore()
         x, k = self.jobs('x')[0], self.jobs('k')[0]
         with self.assertRaisesRegex(ValueError, 'reserved'):
@@ -115,13 +115,15 @@ class MultiAssignmentTests(unittest.IsolatedAsyncioTestCase):
         x, k = (self.w.data['occurrences'][job['id']] for job in (x, k))
         self.now = self.now.replace(hour=9)
         for job in (x, k):
-            await self.act('submit_chore', id=job['id'], child_id='d')
+            with self.assertRaisesRegex(ValueError, 'reserved'):
+                await self.act('submit_chore', id=job['id'], child_id='d')
+            await self.act('submit_chore', id=job['id'], child_id=job['assignee'])
         self.assertEqual(self.balances(), [70, 50, 25])
         await self.act('review_chore', id=x['id'], decision='approve')
-        self.assertEqual(self.balances(), [70, 50, 28])
+        self.assertEqual(self.balances(), [73, 50, 25])
         self.assertEqual(x['original_assignee'], 'x')
         self.assertEqual(x['assignment_key'], 'child:x')
-        self.assertEqual(k['status'], 'awaiting_approval')
+        self.assertEqual(self.w.data['occurrences'][k['id']]['status'], 'awaiting_approval')
         self.assertEqual(self.w.data['definitions'][definition['id']]['assignment_cursors']['child:k'], '2026-11-23')
 
     async def test_occurrence_reassignment_does_not_move_its_recurrence_stream(self):
@@ -302,7 +304,7 @@ class MultiAssignmentTests(unittest.IsolatedAsyncioTestCase):
         await self.w.execute('review_chore', payload)
         self.assertEqual(self.balances(), [73, 50, 25])
         self.assertEqual(len(self.jobs('x')), 2)
-        self.assertEqual(len(self.jobs('k')), 1)
+        self.assertEqual(len(self.jobs('k')), 2)
 
     async def test_shared_routine_steps_bonus_and_next_day_are_independent(self):
         routine = await self.act('save_routine', title='Morning', people=['x', 'k'], weekdays=[0, 1, 2, 3, 4],

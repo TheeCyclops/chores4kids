@@ -85,6 +85,27 @@ class ImportTests(unittest.IsolatedAsyncioTestCase):
         for private in ('Existing reward', 'Example', 'balances', 'purchases', 'ledger', 'manifest', 'checksum'):
             self.assertNotIn(private, encoded)
 
+    async def test_same_named_am_pm_pet_feeds_are_independent_but_other_duplicates_still_block(self):
+        dog = deepcopy(self.record('chore.dog-feed'))
+        self.manifest['records'] = [entry for entry in self.manifest['records'] if entry['catalog_key'] != 'chore.dog-feed']
+        for period, due in [('am', '07:00'), ('pm', '18:00')]:
+            entry = deepcopy(dog)
+            entry['import_key'] = 'test-v1/chore.dog-feed/' + period
+            entry['config']['title'] = 'Feed the dog'
+            entry['config']['schedule']['due_time'] = due
+            self.manifest['records'].append(entry)
+        receipt = await self.preview()
+        self.assertTrue(receipt['can_apply'])
+        self.assertEqual(len({operation['id'] for operation in receipt['operations'] if operation['catalog_key'] == 'chore.dog-feed'}), 2)
+        self.store.tasks.append(storage.Task('unrelated', 'Feed the dog', 4))
+        blocked = await self.preview()
+        self.assertFalse(blocked['can_apply'])
+        feeds = [operation for operation in blocked['operations'] if operation['catalog_key'] == 'chore.dog-feed']
+        self.assertTrue(all('unrelated' in operation['duplicate_candidates'] for operation in feeds))
+        self.store.tasks.pop()
+        self.manifest['records'][-1]['config']['schedule']['due_time'] = '07:00'
+        self.assertFalse((await self.preview())['can_apply'])
+
     async def test_new_reward_requires_explicit_adoption_or_new_entry_confirmation(self):
         self.manifest['confirm_create'] = []
         receipt = await self.preview()
@@ -93,6 +114,27 @@ class ImportTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(operation['needs_resolution'] for operation in rewards))
         self.assertTrue(all('existing-reward' in operation['duplicate_candidates'] for operation in rewards))
         self.assertTrue(all('cost' in operation['changes'] for operation in rewards))
+
+    async def test_feed_sibling_exception_compares_preserved_effective_times(self):
+        feeds = [entry for entry in self.manifest['records'] if entry['catalog_key'] == 'chore.dog-feed']
+        for entry in feeds:
+            entry['config']['title'] = 'Feed the dog'
+        am = next(entry for entry in feeds if entry['import_key'].endswith('/am'))
+        pm = next(entry for entry in feeds if entry['import_key'].endswith('/pm'))
+        original = deepcopy(self.manifest)
+        self.manifest['records'].remove(am)
+        receipt = await self.preview()
+        await self.apply(receipt)
+        pm_id = receipt['resolved_ids'][pm['import_key']]
+        live = self.store.workflow.data['definitions'][pm_id]
+        live['schedule']['due_time'] = '07:00'  # Preserved user edit, not requested 18:00.
+        self.manifest = deepcopy(original)
+        blocked = await self.preview()
+        self.assertFalse(blocked['can_apply'])
+        self.assertTrue(next(op for op in blocked['operations'] if op['import_key'] == am['import_key'])['needs_resolution'])
+        live['schedule']['due_time'] = '18:00'
+        next(entry for entry in self.manifest['records'] if entry['import_key'] == pm['import_key'])['config']['schedule']['due_time'] = '07:00'
+        self.assertFalse((await self.preview())['can_apply'])
 
     async def test_apply_one_save_backup_full_state_readback_and_accounting_untouched(self):
         before = await subject.full_state(self.store)
@@ -453,11 +495,13 @@ class CatalogAndCliTests(unittest.TestCase):
         manifest = cli.render(args)
         byid = {r['import_key']: r for r in manifest['records']}
         am, pm = (byid['profile/chore.dog-feed/' + p]['config'] for p in ('am', 'pm'))
-        self.assertEqual(am['rotation'], pm['rotation'])
+        self.assertNotEqual(am['rotation']['first_index'], pm['rotation']['first_index'])
         self.assertEqual(am['rotation']['mode'], 'daily')
-        self.assertEqual(am['title'], "Fill Example Dog's bowl AM")
+        self.assertEqual(am['title'], 'Feed Example Dog')
         self.assertEqual((am['schedule']['due_time'], pm['schedule']['due_time']), ('07:00', '18:00'))
         food = byid['profile/chore.cat-food']['config']
+        self.assertEqual(food['title'], 'Feed First Cat and Second Cat')
+        self.assertNotIn('Example Dog', food['title'])
         self.assertEqual((food['schedule']['unit'], food['schedule']['every'], food['rotation']['mode']), ('days', 2, 'occurrence'))
         self.assertEqual(food['points'], 3)
         for key in ('litter', 'litter-empty', 'litter-topup', 'bird-feed'):
@@ -468,7 +512,7 @@ class CatalogAndCliTests(unittest.TestCase):
         self.assertEqual(byid['profile/chore.bedding']['config']['schedule']['every'], 2)
         self.assertFalse(any(r['config'].get('enabled') or r['config'].get('active') for r in manifest['records']))
         markdown = cli.review_markdown(manifest)
-        self.assertIn('Fill Example Dog', markdown)
+        self.assertIn('Feed Example Dog', markdown)
         self.assertIn('Check the litter robot', markdown)
         self.assertIn('Instructions', markdown)
         for record in manifest['records']:

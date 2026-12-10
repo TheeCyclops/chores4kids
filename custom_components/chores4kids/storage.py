@@ -236,6 +236,9 @@ class KidsChoresStore:
             except Exception:
                 pass
 
+        from .household_repair import repair_household
+        await repair_household(self, data)
+
     async def async_save(self):
         await self._store.async_save({
             "version": STORAGE_VERSION,

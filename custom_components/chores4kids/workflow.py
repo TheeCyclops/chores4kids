@@ -220,12 +220,72 @@ class Workflow(RewardRequestsMixin):
                    completed_by=None, submitted_at=None, revision=1,
                    **self.visual_metadata(definition))
         job.update(extra)
+        job['scheduled_due'] = due.isoformat()
+        job['personal'] = key.startswith('child:') and not definition.get('rotation')
+        job['expires_at'] = (self.window_end(definition, due.astimezone(self.now().tzinfo).date()).isoformat()
+                             if self.calendar_rollover(definition) and not job.get('manual') else None)
         if definition['schedule'].get('repeat_after_approval'):
             job['repeat_after_approval'] = True
         self.data['occurrences'][identifier] = job
         if definition.get('rotation') and definition['rotation']['mode'] == 'occurrence':
             definition['rotation_counter'] = definition.get('rotation_counter', 0) + 1
         return job
+
+    @staticmethod
+    def calendar_rollover(definition):
+        schedule = definition['schedule']
+        return (schedule['basis'] == 'calendar' and not schedule['once'] and
+                not schedule.get('repeat_after_approval') and not definition.get('manual'))
+
+    def window_end(self, definition, day):
+        schedule = definition['schedule']
+        if schedule['unit'] == 'days' and schedule['every'] == 1:
+            end = day + timedelta(days=1)
+        else:
+            end = self.next_day(schedule, day) - timedelta(days=schedule['lead_days'])
+        return self.local(end, '00:00')
+
+    def opening(self, definition, day):
+        schedule = definition['schedule']
+        lead = 0 if schedule['unit'] == 'days' and schedule['every'] == 1 else schedule['lead_days']
+        return self.local(day - timedelta(days=lead), '00:00')
+
+    def occurrence_start(self, occurrence):
+        start = datetime.fromisoformat(occurrence['opens_at'])
+        definition = self.data['definitions'][occurrence['definition_id']]
+        if (self.calendar_rollover(definition) and not occurrence.get('manual') and
+                not occurrence.get('repeat_after_approval')):
+            schedule = definition['schedule']
+            if schedule['unit'] == 'days' and schedule['every'] == 1:
+                day = datetime.fromisoformat(occurrence.get('scheduled_due', occurrence['due'])).astimezone(self.now().tzinfo).date()
+                start = max(start, self.local(day, '00:00'))
+        return start
+
+    def occurrence_end(self, occurrence):
+        if 'expires_at' in occurrence:
+            return datetime.fromisoformat(occurrence['expires_at']) if occurrence['expires_at'] else None
+        definition = self.data['definitions'][occurrence['definition_id']]
+        if occurrence.get('manual') or occurrence.get('repeat_after_approval') or not self.calendar_rollover(definition):
+            return None
+        day = datetime.fromisoformat(occurrence.get('scheduled_due', occurrence['due'])).astimezone(self.now().tzinfo).date()
+        return self.window_end(definition, day)
+
+    def occurrence_expired(self, occurrence):
+        end = self.occurrence_end(occurrence)
+        return end is not None and instant(self.now()) >= instant(end)
+
+    def personal_occurrence(self, occurrence):
+        if 'personal' in occurrence:
+            return occurrence['personal']
+        definition = self.data['definitions'][occurrence['definition_id']]
+        if 'assignment_key' in occurrence:
+            return occurrence['assignment_key'].startswith('child:')
+        return (not definition.get('rotation') and
+                occurrence['original_assignee'] is not None)
+
+    def takeover_available(self, occurrence):
+        return (occurrence['assignee'] is not None and not self.personal_occurrence(occurrence) and
+                instant(self.now()) > instant(datetime.fromisoformat(occurrence['due'])) + timedelta(minutes=15))
 
     def chore_assignees(self, payload, old):
         def validate(owner):
@@ -294,9 +354,25 @@ class Workflow(RewardRequestsMixin):
             while day.weekday() not in schedule['weekdays']:
                 day += timedelta(days=1)
             return day
-        while day <= after:
-            day = advance(day, schedule)
-        return day
+        if schedule['unit'] == 'months':
+            months = (after.year - day.year) * 12 + after.month - day.month
+            steps = max(0, months // schedule['every'])
+            candidate = advance(day, dict(schedule, every=steps * schedule['every']))
+            return advance(candidate, schedule) if candidate <= after else candidate
+        interval = schedule['every'] * (7 if schedule['unit'] == 'weeks' else 1)
+        steps = max(0, (after - day).days // interval + 1)
+        return day + timedelta(days=steps * interval)
+
+    def latest_day(self, schedule, through):
+        """Find the last scheduled date without replaying missed intervals."""
+        if schedule['weekdays']:
+            day = through
+            while day.weekday() not in schedule['weekdays']:
+                day -= timedelta(days=1)
+        else:
+            following = self.next_day(schedule, through)
+            day = advance(following, dict(schedule, every=-schedule['every']))
+        return day if day >= self.next_day(schedule) else None
 
     def unapproved_day(self, definition, key, day):
         """Schedule edits must not recreate an already approved ordinary due day."""
@@ -312,13 +388,42 @@ class Workflow(RewardRequestsMixin):
 
     def with_affected_occurrences(self, record, cancelled=()):
         """Public response convenience, never embedded in authoritative records."""
-        result = deepcopy(record)
+        result = self.occurrence_snapshot(record) if 'definition_id' in record else deepcopy(record)
         identifier = record.get('definition_id', record['id'])
-        result['affected_occurrences'] = [deepcopy(o) for o in self.data['occurrences'].values()
-            if o['definition_id'] == identifier and o['status'] in ('open', 'awaiting_approval')]
-        result['affected_occurrences'].extend(deepcopy(o) for o in cancelled
+        result['affected_occurrences'] = [self.occurrence_snapshot(o) for o in self.data['occurrences'].values()
+            if o['definition_id'] == identifier and o['status'] in ('open', 'awaiting_approval', 'expired')]
+        result['affected_occurrences'].extend(self.occurrence_snapshot(o) for o in cancelled
             if o['definition_id'] == identifier and o['status'] == 'cancelled')
         return result
+
+    def occurrence_snapshot(self, job):
+        occurrence = deepcopy(job)
+        now = self.now()
+        end = self.occurrence_end(occurrence)
+        personal = self.personal_occurrence(occurrence)
+        occurrence.setdefault('assignment_key', 'rotation' if
+            self.data['definitions'][occurrence['definition_id']].get('rotation') else
+            self.assignment_key(occurrence['original_assignee']))
+        expired = occurrence['status'] == 'expired' or (occurrence['status'] in ('open', 'blocked') and
+                                                       self.occurrence_expired(occurrence))
+        if expired:
+            occurrence['status'] = 'expired'
+        takeover = self.takeover_available(occurrence) and occurrence['status'] == 'open' and not expired
+        due = instant(datetime.fromisoformat(occurrence['due']))
+        start = self.occurrence_start(occurrence).isoformat()
+        occurrence.update(opens_at=start, occurrence_window_start=start,
+            occurrence_window_end=end.isoformat() if end else None,
+            due_window_start=(due - timedelta(minutes=15)).isoformat(),
+            due_window_end=(due + timedelta(minutes=15)).isoformat(), expires_at=end.isoformat() if end else None,
+            personal=personal, personal_assignment=personal, expired=expired,
+            takeover_at=(due + timedelta(minutes=15)).isoformat()
+                if not personal and occurrence['assignee'] is not None else None,
+            takeover_available=takeover,
+            is_takeover=bool(occurrence.get('completed_by') and occurrence['assignee'] is not None and
+                             occurrence['completed_by'] != occurrence['assignee']),
+            available_to_anyone=occurrence['assignee'] is None or takeover,
+            overdue=instant(now) > instant(datetime.fromisoformat(occurrence['due'])))
+        return occurrence
 
     @staticmethod
     def untouched_repeat_successor(job):
@@ -524,7 +629,7 @@ class Workflow(RewardRequestsMixin):
     def edit_occurrence(self, payload):
         occurrence = self.data['occurrences'][payload['id']]
         self.require_live_chore(occurrence)
-        if occurrence['status'] != 'open':
+        if occurrence['status'] != 'open' or self.occurrence_expired(occurrence):
             raise ValueError('occurrence_not_open')
         if payload.get('revision') != occurrence['revision']:
             raise ValueError('revision_conflict')
@@ -546,11 +651,11 @@ class Workflow(RewardRequestsMixin):
         self.require_live_chore(occurrence)
         completer = self.child(payload['child_id']).id
         now = self.now()
-        if occurrence['status'] != 'open':
+        if occurrence['status'] != 'open' or self.occurrence_expired(occurrence):
             raise ValueError('occurrence_not_open')
-        if instant(now) < instant(datetime.fromisoformat(occurrence['opens_at'])):
+        if instant(now) < instant(self.occurrence_start(occurrence)):
             raise ValueError('not_available')
-        if occurrence['assignee'] not in (None, completer) and instant(now) <= instant(datetime.fromisoformat(occurrence['due'])):
+        if occurrence['assignee'] not in (None, completer) and not self.takeover_available(occurrence):
             raise ValueError('reserved_for_assignee')
         occurrence.update(status='awaiting_approval', completed_by=completer,
                           submitted_at=now.isoformat(), revision=occurrence['revision'] + 1)
@@ -574,12 +679,27 @@ class Workflow(RewardRequestsMixin):
                 linked = self.data['occurrences'].get(occurrence.get(field))
                 if linked and self.data['definitions'][linked['definition_id']].get('deleted_at'):
                     deleted = True
-            occurrence.update(status='cancelled' if deleted else 'open', completed_by=None, submitted_at=None, **parent)
+            expired = self.occurrence_expired(occurrence)
+            key = occurrence.get('assignment_key', self.assignment_key(occurrence['original_assignee']))
+            jobs = list(self.data['occurrences'].values())
+            position = next(i for i, o in enumerate(jobs) if o['id'] == occurrence['id'])
+            scheduled = instant(datetime.fromisoformat(occurrence.get('scheduled_due', occurrence['due'])))
+            # Manual reactivation may have the same due time. Insertion order is
+            # retained by persistence; cancelled undo successors are not replacements.
+            replaced = any(o['id'] != occurrence['id'] and o['definition_id'] == occurrence['definition_id'] and
+                o.get('assignment_key', self.assignment_key(o['original_assignee'])) == key and
+                o.get('cancelled_by_undo') != occurrence['id'] and
+                (instant(datetime.fromisoformat(o.get('scheduled_due', o['due']))) > scheduled or
+                 i > position and instant(datetime.fromisoformat(o.get('scheduled_due', o['due']))) == scheduled)
+                for i, o in enumerate(jobs))
+            closed = deleted or expired or replaced
+            occurrence.update(status='cancelled' if deleted else 'expired' if expired or replaced else 'open',
+                              completed_by=None, submitted_at=None, **parent)
             linked = self.data['occurrences'].get(occurrence.get('linked_outward_id'))
-            if not deleted and linked and linked['status'] not in ('awaiting_approval', 'approved'):
+            if not closed and linked and linked['status'] not in ('awaiting_approval', 'approved'):
                 occurrence['status'] = 'cancelled' if linked['status'] == 'cancelled' else 'blocked'
             linked = self.data['occurrences'].get(occurrence.get('linked_return_id'))
-            if linked and linked['status'] == 'open':
+            if not closed and linked and linked['status'] == 'open':
                 linked.update(status='cancelled' if deleted else 'blocked', revision=linked['revision'] + 1)
         else:
             cycle = occurrence.get('approval_cycle', 0) + 1
@@ -604,13 +724,15 @@ class Workflow(RewardRequestsMixin):
                         occurrence['repeat_after_approval'] = True
                     else:
                         completed = datetime.fromisoformat(occurrence['submitted_at']).astimezone(self.now().tzinfo).date()
-                        due_day = datetime.fromisoformat(occurrence['due']).astimezone(self.now().tzinfo).date()
+                        due_day = datetime.fromisoformat(occurrence.get('scheduled_due', occurrence['due'])).astimezone(self.now().tzinfo).date()
                         day = self.next_day(schedule, due_day, completed)
                         interval = dict(schedule, anchor=completed.isoformat()) if schedule['basis'] == 'completion' else schedule
-                        # Completing an overdue job counts for its completion day;
-                        # ordinary schedules never create another catch-up job that day.
-                        while day < self.now().date() or day <= completed:
-                            day = self.next_day(interval, day)
+                        # Only completion-based recurrence follows the submission
+                        # day. Calendar replacement stays anchored to its due day.
+                        if not self.calendar_rollover(definition):
+                            floor = max(self.now().date() - timedelta(days=1), completed)
+                            if day <= floor:
+                                day = self.next_day(interval, floor)
                 cursor = definition['assignment_cursors'].get(key)
                 next_due = day.isoformat() if day else None
                 definition['assignment_cursors'][key] = (max(cursor, next_due)
@@ -618,8 +740,7 @@ class Workflow(RewardRequestsMixin):
                 self.sync_next_due(definition)
                 occurrence['recurrence_advanced'] = True
         occurrence['revision'] += 1
-        if decision == 'approve':
-            self.tick({})
+        self.tick({})
         return self.with_affected_occurrences(occurrence)
 
     def undo_chore_approval(self, payload):
@@ -763,6 +884,10 @@ class Workflow(RewardRequestsMixin):
 
     def tick(self, payload):
         now = self.now()
+        for job in self.data['occurrences'].values():
+            if job['status'] in ('open', 'blocked') and self.occurrence_expired(job):
+                job.update(status='expired', expired_at=self.occurrence_end(job).isoformat(),
+                           revision=job['revision'] + 1)
         for definition in self.data['definitions'].values():
             if definition.get('deleted_at'):
                 continue
@@ -775,6 +900,43 @@ class Workflow(RewardRequestsMixin):
             for key in self.stream_keys(definition):
                 owner = None if key in ('rotation', 'anyone') else key[len('child:'):]
                 next_due = definition['assignment_cursors'][key]
+                if self.calendar_rollover(definition):
+                    stream = [o for o in jobs if key == 'rotation' or o['assignment_key'] == key]
+                    if any(o['status'] in ('open', 'blocked') for o in stream):
+                        continue
+                    restored = next((o for o in stream if o['status'] == 'cancelled' and
+                        o.get('cancelled_by_undo') and
+                        self.data['occurrences'][o['cancelled_by_undo']]['status'] == 'approved'), None)
+                    if restored:
+                        restored.update(status='open', revision=restored['revision'] + 1)
+                        restored.pop('cancelled_by_undo')
+                        continue
+                    day = date.fromisoformat(next_due) if next_due else None
+                    schedule = definition['schedule']
+                    cutoff = now.date() + timedelta(days=0 if schedule['unit'] == 'days' and
+                                                    schedule['every'] == 1 else schedule['lead_days'])
+                    latest = self.latest_day(schedule, cutoff)
+                    if day is not None and latest is not None:
+                        day = max(day, latest)
+                    occupied = {datetime.fromisoformat(o.get('scheduled_due', o['due'])).astimezone(now.tzinfo).date()
+                                for o in stream}
+                    while day is not None and (day in occupied or instant(now) >= instant(self.window_end(definition, day))):
+                        day = self.next_day(definition['schedule'], day)
+                    if day is not None:
+                        opens = self.opening(definition, day)
+                        if definition['schedule']['unit'] == 'days' and definition['schedule']['every'] == 1:
+                            completed = [datetime.fromisoformat(o['submitted_at']).astimezone(now.tzinfo).date()
+                                         for o in stream if o['status'] == 'approved' and o.get('submitted_at')]
+                            if completed:
+                                opens = max(opens, self.local(max(completed) + timedelta(days=1), '00:00'))
+                        if instant(now) >= instant(opens):
+                            definition['assignment_cursors'][key] = day.isoformat()
+                            self.sync_next_due(definition)
+                            if definition.get('rotation'):
+                                owner = self.rotation_owner(definition, day)
+                            self.create_occurrence(definition, owner, key, opens,
+                                                   self.local(day, definition['schedule']['due_time']))
+                    continue
                 if any(o['status'] in ('open', 'blocked', 'awaiting_approval') and
                         (key == 'rotation' or o['assignment_key'] == key) for o in jobs):
                     continue
@@ -792,7 +954,7 @@ class Workflow(RewardRequestsMixin):
                 day = date.fromisoformat(next_due)
                 if definition['schedule'].get('repeat_after_approval') and day < now.date():
                     day = now.date()
-                elif definition.get('rotation') and day < now.date():
+                elif definition.get('rotation') and not definition['schedule']['once'] and day < now.date():
                     day = self.next_day(definition['schedule'], now.date() - timedelta(days=1))
                 day = self.unapproved_day(definition, key, day)
                 if (day.isoformat() if day else None) != next_due:
@@ -819,10 +981,14 @@ class Workflow(RewardRequestsMixin):
                             (key == 'rotation' or o['assignment_key'] == key)]
                         if predecessors:
                             predecessors[-1]['repeat_successor_id'] = created['id']
+        for run in self.data['runs'].values():
+            if datetime.fromisoformat(run['starts_at']).astimezone(now.tzinfo).date() < now.date():
+                run['closed'] = True
+                run['outcome'] = 'complete' if len(run['checked']) == len(run['steps']) else 'missed'
         for routine in self.data['routines'].values():
             for person in routine['people']:
                 previous = [r for r in self.data['runs'].values() if r['routine_id'] == routine['id'] and r['child_id'] == person]
-                if not routine['enabled'] or now.weekday() not in routine['weekdays'] or now < self.local(now.date(), routine['start_time']):
+                if not routine['enabled'] or now.weekday() not in routine['weekdays']:
                     continue
                 identifier = f"{routine['id']}:{person}:{now.date().isoformat()}"
                 if identifier in self.data['runs']:
@@ -842,6 +1008,8 @@ class Workflow(RewardRequestsMixin):
         run = self.data['runs'][payload['run_id']]
         if run['closed']:
             raise ValueError('routine_run_closed')
+        if instant(self.now()) < instant(datetime.fromisoformat(run['starts_at'])):
+            raise ValueError('routine_not_started')
         step = next((s for s in run['steps'] if s['id'] == payload['step_id']), None)
         if step is None:
             raise ValueError('routine_step_not_found')
@@ -849,7 +1017,7 @@ class Workflow(RewardRequestsMixin):
             self.award(f"step:{run['id']}:{step['id']}", run['child_id'], step['points'], 'routine_step', payload.get('actor_id'))
             run['checked'][step['id']] = self.now().isoformat()
         if len(run['checked']) == len(run['steps']) and run['bonus_status'] == 'not_eligible':
-            run['bonus_status'] = ('awaiting_approval' if all(instant(datetime.fromisoformat(t)) <= instant(datetime.fromisoformat(run['finish_at']))
+            run['bonus_status'] = ('awaiting_approval' if all(instant(datetime.fromisoformat(t)) <= instant(datetime.fromisoformat(run['finish_at'])) + timedelta(minutes=15)
                                     for t in run['checked'].values()) else 'late')
         return run
 
@@ -891,21 +1059,33 @@ class Workflow(RewardRequestsMixin):
                                   'multi_assignee_chores': True, 'delete_chore': True,
                                   'rotation': True, 'manual_chore': True, 'images': True,
                                   'catalog_import': True, 'repeat_after_approval': True,
-                                  'affected_occurrences': True}
+                                  'affected_occurrences': True, 'child_friendly_today': True}
         if callable(getattr(self, 'request_reward', None)) and callable(getattr(self, 'review_reward', None)):
             result['capabilities']['reward_requests'] = True
             result.setdefault('reward_requests', {})
         for definition in result['definitions'].values():
             self.upgrade_definition(definition)
-        for occurrence in result['occurrences'].values():
-            occurrence.setdefault('assignment_key', self.assignment_key(occurrence['original_assignee']))
+        result['occurrences'] = {key: self.occurrence_snapshot(o) for key, o in result['occurrences'].items()}
+        for run in result['runs'].values():
+            starts = datetime.fromisoformat(run['starts_at'])
+            due = instant(datetime.fromisoformat(run['finish_at']))
+            finish = due + timedelta(minutes=15)
+            complete = len(run['checked']) == len(run['steps'])
+            closed = run['closed'] or starts.astimezone(now.tzinfo).date() < now.date()
+            run.update(closed=closed, occurrence_window_start=run['starts_at'],
+                       occurrence_window_end=self.local(starts.astimezone(now.tzinfo).date() + timedelta(days=1), '00:00').isoformat(),
+                       due_window_start=(due - timedelta(minutes=15)).isoformat(), due_window_end=finish.isoformat(),
+                       status='complete' if complete else 'missed' if closed else
+                              'upcoming' if instant(now) < instant(starts) else 'active',
+                       bonus_state=run['bonus_status'] if run['bonus_status'] != 'not_eligible' else
+                                   'missed' if closed else 'upcoming' if instant(now) < instant(starts) else
+                                   'late' if instant(now) > finish else 'in_progress')
         result.pop('requests')
         result.pop('activation')
         result.pop('ledger')
-        for private in ('reward_action_dispatches', 'catalog_imports', 'catalog_import_receipts'):
+        for private in ('reward_action_dispatches', 'catalog_imports', 'catalog_import_receipts', 'repairs'):
             result.pop(private, None)
-        result['eligible'] = [dict(o, overdue=instant(now) > instant(datetime.fromisoformat(o['due'])),
-                                   available_to_anyone=o['assignee'] is None or instant(now) > instant(datetime.fromisoformat(o['due'])))
+        result['eligible'] = [dict(o)
                               for o in result['occurrences'].values() if o['status'] == 'open'
                               and not result['definitions'][o['definition_id']].get('deleted_at')
                               and instant(now) >= instant(datetime.fromisoformat(o['opens_at']))]

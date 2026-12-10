@@ -165,16 +165,18 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.resolve(root,
     await page.getByRole('button', { name: 'Archive', exact: true }).click();
     await page.getByText('Old chore', { exact: false }).waitFor();
     await page.evaluate(() => {
+      window.card.hass.states['sensor.workflow'].attributes.server_time = '2026-12-05T08:00:00-06:00';
       window.card.hass.states['sensor.workflow'].attributes.runs = {
         morning: { id: 'morning', child_id: 'x', title: 'Morning', closed: false,
-          starts_at: '2026-11-23T06:30:00-06:00', finish_at: '2026-11-23T07:40:00-06:00',
+          starts_at: '2026-12-05T06:30:00-06:00', finish_at: '2026-12-05T07:40:00-06:00',
           steps: [{ id: 'teeth', title: 'Brush teeth', points: 1 }], checked: {}, bonus: 5, bonus_status: 'not_eligible' }
       };
       window.card.requestUpdate();
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Routines', exact: true }).click();
-    await page.getByRole('button', { name: 'Check off', exact: true }).click();
+    await page.locator('details.routine summary').click();
+    await page.getByRole('button', { name: 'Complete', exact: true }).click();
     await page.waitForFunction(() => window.calls.some(c => c.data.action === 'check_step'));
     assert.equal(await page.evaluate(() => window.card.hass.states['sensor.points_x'].state), '70');
     await page.screenshot({ path: path.join(screenshotDir, 'chores4kids-workflow-narrow.png'), fullPage: true });

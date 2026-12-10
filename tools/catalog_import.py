@@ -111,6 +111,8 @@ def render(args):
                 config['title'] += ': ' + args.dog_name
             if args.cat_name and key == 'chore.cat-water':
                 config['title'] += ': ' + ', '.join(args.cat_name)
+            if args.cat_name and key == 'chore.cat-food':
+                config['title'] = 'Feed ' + ' and '.join(args.cat_name)
         if kind == 'routine':
             config['people'] = members[:]
             config['enabled'] = bool(args.enable_selected and args.personal_mode == 'routine')
@@ -126,14 +128,22 @@ def render(args):
         if key == 'chore.dog-feed':
             for period, due in (('am', '07:00'), ('pm', '18:00')):
                 feeding = deepcopy(config)
-                pet = args.dog_name + "'s" if args.dog_name else "the dog's"
-                feeding['title'] = 'Fill ' + pet + ' bowl ' + period.upper()
+                feeding['title'] = 'Feed ' + (args.dog_name or 'the dog')
                 feeding['schedule']['due_time'] = due
                 records.append(dict(import_key=args.namespace + '/' + key + '/' + period,
                                     catalog_key=key, kind=kind, config=feeding, managed_fields=sorted(feeding)))
         else:
             records.append(dict(import_key=args.namespace + '/' + key, catalog_key=key, kind=kind,
                                 config=config, managed_fields=sorted(config)))
+    counts = {}
+    for record in sorted(records, key=lambda value: value['import_key']):
+        rotation = record['config'].get('rotation')
+        if not rotation:
+            continue
+        loads = counts.setdefault(rotation['mode'], {})
+        owner = min(rotation['people'], key=lambda person: (loads.get(person, 0), person))
+        rotation['first_index'] = rotation['people'].index(owner)
+        loads[owner] = loads.get(owner, 0) + 1
     return dict(version=1, catalog_version=1, records=records, mappings={}, confirm_create=[])
 
 

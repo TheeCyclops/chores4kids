@@ -37,7 +37,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         return dict(anchor='2026-11-23', due_time='07:30', unit='days', every=1, **values)
 
     async def chore(self, **values):
-        return await self.act('save_chore', title='Feed dogs', points=3, assignee='x',
+        return await self.act('save_chore', title='Feed dogs', points=3, assignee=values.pop('assignee', 'x'),
                               schedule=values.pop('schedule', self.schedule()), **values)
 
     async def routine(self, **values):
@@ -72,7 +72,8 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_overdue_takeover_awards_only_after_approval(self):
         await self.activate()
-        await self.chore()
+        await self.chore(assignee=None, rotation=dict(mode='daily', people=['x', 'd'],
+                                                     anchor='2026-11-23'))
         o = self.occurrence()
         await self.act('submit_chore', id=o['id'], child_id='d')
         self.assertEqual(self.store.children[1].points, 25)
@@ -91,7 +92,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         await self.activate()
         await self.chore()
         oid = self.occurrence()['id']
-        await self.act('submit_chore', id=oid, child_id='d')
+        await self.act('submit_chore', id=oid, child_id='x')
         with self.assertRaisesRegex(ValueError, 'not_open'):
             await self.act('submit_chore', id=oid, child_id='x')
         await self.act('review_chore', id=oid, decision='reject')
@@ -105,7 +106,9 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         await self.chore()
         self.now = self.now.replace(month=12, day=23)
         await self.act('tick')
-        self.assertEqual(len(self.w.data['occurrences']), 1)
+        self.assertEqual(len(self.w.data['occurrences']), 2)
+        self.assertEqual(self.occurrence()['status'], 'expired')
+        self.assertEqual(len(self.w.snapshot()['eligible']), 1)
 
     async def test_concurrent_submissions_only_one_wins(self):
         await self.activate()
@@ -119,13 +122,13 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         await self.activate()
         await self.chore()
         oid = self.occurrence()['id']
-        await self.act('submit_chore', id=oid, child_id='d')
+        await self.act('submit_chore', id=oid, child_id='x')
         payload = dict(request_id='approval', id=oid, decision='approve', parent_id='dad')
         await asyncio.gather(self.w.execute('review_chore', payload), self.w.execute('review_chore', payload))
         saved = deepcopy(self.w.data)
         self.w.data = saved
         await self.w.execute('review_chore', payload)
-        self.assertEqual(self.store.children[1].points, 28)
+        self.assertEqual(self.store.children[0].points, 73)
 
     async def test_failed_save_rolls_back_points_and_ledger(self):
         await self.activate()
@@ -218,7 +221,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_opening_window_and_no_premature_occurrence(self):
         await self.activate()
-        await self.chore(schedule={**self.schedule(), 'anchor': '2026-12-01', 'lead_days': 2})
+        await self.chore(schedule={**self.schedule(), 'unit': 'weeks', 'anchor': '2026-12-01', 'lead_days': 2})
         self.assertFalse(self.w.snapshot()['eligible'])
         self.now = self.now.replace(day=29)
         await self.act('tick')
@@ -244,17 +247,22 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_snapshot_excludes_balance_backup_and_receipts(self):
         await self.activate()
+        self.w.data['repairs'] = {'synthetic_repair': {
+            'backup_key': 'synthetic_private_backup', 'provenance_conflicts': ['synthetic_conflict']}}
+        before = deepcopy(self.w.data)
         snapshot = self.w.snapshot()
         self.assertNotIn('activation', snapshot)
         self.assertNotIn('ledger', snapshot)
         self.assertNotIn('requests', snapshot)
+        self.assertNotIn('repairs', snapshot)
+        self.assertEqual(self.w.data, before)
         self.assertEqual(snapshot['image_keys'], sorted(catalog.ASSET_KEYS))
         self.assertNotIn('image_keys', self.w.data)
         self.assertEqual(snapshot['capabilities'], {'undo_chore_approval': True, 'parent_attribution': True,
                                                 'multi_assignee_chores': True, 'delete_chore': True,
                                                 'rotation': True, 'manual_chore': True, 'images': True, 'reward_requests': True,
                                                 'catalog_import': True, 'repeat_after_approval': True,
-                                                'affected_occurrences': True})
+                                            'affected_occurrences': True, 'child_friendly_today': True})
 
     async def test_stale_edit_rejected(self):
         await self.activate()
@@ -285,7 +293,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         await self.act('submit_chore', id=oid, child_id='x')
         self.now = self.now.replace(month=12, day=23)
         await self.act('tick')
-        self.assertEqual(len(self.w.data['occurrences']), 1)
+        self.assertEqual(len(self.w.data['occurrences']), 2)
         await self.act('review_chore', id=oid, decision='approve')
         await self.act('tick')
         self.assertEqual(len(self.w.data['occurrences']), 2)
@@ -569,6 +577,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_friday_approval_on_saturday_waits_for_monday(self):
         await self.activate()
+        self.now = self.now.replace(day=27)
         await self.chore(schedule={**self.schedule(), 'unit': 'weeks', 'weekdays': [0, 4]})
         oid = self.occurrence()['id']
         self.now = self.now.replace(day=27)

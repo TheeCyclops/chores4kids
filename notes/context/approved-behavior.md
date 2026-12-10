@@ -12,3 +12,20 @@ Current context reconciled 2026-09-13. These preservation requirements do not im
 - Never silently reset storage, balances, task history, or integration entries to solve a display issue.
 
 Read [validation](development.md) before changes and [issues](../known-bugs.md) for evidence gaps.
+
+## Chore lifecycle approved 2026-12-09
+
+- Calendar daily unfinished jobs expire at local midnight; longer intervals carry
+  only until their next scheduled job opens. Keep expired history, not duplicate
+  actionable jobs. Pending approvals survive independently of the next job.
+- Late rejection retains old history without reopening it after replacement.
+  Historical approval/undo never removes newer completed/pending/current jobs.
+- DUE is due time minus/plus 15 minutes. After that, only shared/rotating jobs
+  are transferable. Personal chores and routine steps remain with their owner.
+- Rotation follows calendar turns, not the completer. Count-balanced initial
+  turns and independent AM/PM pet assignments replace the old common first turn.
+- Every scheduled day has fresh routine progress/bonus eligibility; upcoming
+  steps cannot be checked early. Routine bonuses allow a 15-minute finish grace.
+- The expressly requested one-time startup repair may correct open shared
+  assignments and imported names only after a verified private backup. Preserve
+  balances, rewards, purchases, personal assignments and completed/pending history.

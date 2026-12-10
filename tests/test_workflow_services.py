@@ -281,14 +281,14 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         await fresh.workflow.execute('tick', dict(request_id='reload-tick'))
         await fresh.workflow.execute('tick', dict(request_id='reload-repeat'))
         occurrences = list(fresh.workflow.data['occurrences'].values())
-        self.assertEqual(len(occurrences), 3)
+        self.assertEqual(len(occurrences), 4)
         self.assertEqual([c.points for c in fresh.children], [86, 50])
         self.assertEqual(fresh.workflow.data['definitions'][definition['id']]['assignment_cursors'],
-                         {'child:x': '2026-11-24', 'child:k': '2026-11-23'})
+                         {'child:x': '2026-11-24', 'child:k': '2026-11-24'})
         self.assertEqual(fresh.workflow.data['occurrences'][jobs[1]['id']]['status'], 'awaiting_approval')
         self.assertEqual(await fresh.workflow.execute('save_chore', dict(payload, actor_id='admin')), definition)
         self.assertEqual(len(fresh.workflow.data['definitions']), 1)
-        self.assertEqual(len(fresh.workflow.data['occurrences']), 3)
+        self.assertEqual(len(fresh.workflow.data['occurrences']), 4)
 
     async def test_unverified_caller_flag_cannot_activate(self):
         with self.assertRaisesRegex(RuntimeError, 'backup_required'):

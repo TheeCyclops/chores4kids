@@ -78,7 +78,7 @@ class RepeatAfterApprovalTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['next_due'], '2026-12-04')
         self.assertEqual(len(self.jobs(definition)), 1)
         self.assertEqual(self.job(definition)['due'], '2026-12-04T18:00:00+00:00')
-        self.assertEqual(result['affected_occurrences'], self.jobs(definition))
+        self.assertEqual(result['affected_occurrences'], [self.w.occurrence_snapshot(o) for o in self.jobs(definition)])
 
     async def test_reschedule_repeating_includes_today_but_preserves_outstanding_jobs(self):
         for pending in (False, True):
@@ -132,7 +132,7 @@ class RepeatAfterApprovalTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state(), before)
         result = await self.review(first, decision='reject')
         self.assertEqual(result['status'], 'open')
-        self.assertEqual(result['affected_occurrences'], self.jobs(definition))
+        self.assertEqual(result['affected_occurrences'], [self.w.occurrence_snapshot(o) for o in self.jobs(definition)])
         self.assertEqual(len(self.jobs(definition)), 1)
         self.assertEqual(self.w.data['ledger'], {})
         self.assertEqual([c.points for c in self.store.children], [20, 30])
@@ -180,7 +180,7 @@ class RepeatAfterApprovalTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotEqual(first['id'], second['id'])
         self.assertEqual(result['repeat_successor_id'], second['id'])
         self.assertEqual((second['status'], second['due'][:10]), ('open', '2026-12-04'))
-        self.assertEqual(result['affected_occurrences'], [second])
+        self.assertEqual(result['affected_occurrences'], [self.w.occurrence_snapshot(second)])
         self.assertEqual([c.points for c in self.store.children], [22, 30])
         self.assertEqual(len(self.w.data['ledger']), 1)
         with self.assertRaisesRegex(ValueError, 'invalid_review'):
@@ -200,18 +200,20 @@ class RepeatAfterApprovalTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['affected_occurrences'][0]['due'][:10], '2026-12-08')
         self.assertEqual(self.job(definition)['opens_at'][:10], '2026-12-08')
 
-    async def test_independent_assignees_and_takeover_keep_stable_stream(self):
+    async def test_independent_assignees_stay_personal_and_keep_stable_stream(self):
         definition = await self.chore(assignees=['a', 'b'])
         a, b = self.jobs(definition)
         await self.submit(b)
         sibling = deepcopy(b)
         self.now = self.now.replace(hour=20)
-        await self.finish(a, 'b')
+        with self.assertRaisesRegex(ValueError, 'reserved'):
+            await self.finish(a, 'b')
+        await self.finish(a, 'a')
         self.assertEqual(self.w.data['occurrences'][b['id']], sibling)
         second = self.job(definition)
         self.assertEqual((second['assignee'], second['assignment_key']), ('a', 'child:a'))
         self.assertEqual(len([o for o in self.jobs(definition) if o['assignment_key'] == 'child:b']), 1)
-        self.assertEqual([c.points for c in self.store.children], [20, 32])
+        self.assertEqual([c.points for c in self.store.children], [22, 30])
         await self.review(b)
         self.assertEqual(len(self.jobs(definition)), 4)
 
@@ -394,7 +396,7 @@ class RepeatAfterApprovalTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({o['id'] for o in result['affected_occurrences']}, {first['id'], second['id']})
         self.assertNotIn(self.job(unrelated)['id'], {o['id'] for o in result['affected_occurrences']})
         self.assertEqual(self.w.protected(), protected)
-        self.assertEqual(result['affected_occurrences'], self.jobs(definition))
+        self.assertEqual(result['affected_occurrences'], [self.w.occurrence_snapshot(o) for o in self.jobs(definition)])
         response = await self.finish(first)
         self.assertEqual({o['status'] for o in response['affected_occurrences']}, {'open', 'awaiting_approval'})
         for record in [*self.w.data['definitions'].values(), *self.w.data['occurrences'].values()]:

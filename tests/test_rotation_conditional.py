@@ -66,15 +66,21 @@ class RotationConditionalTests(unittest.IsolatedAsyncioTestCase):
         for due_time in ('08:00', '18:00'):
             definitions.append(await self.chore(rotation=self.rotation(),
                 schedule=dict(anchor='2026-11-24', due_time=due_time, lead_days=1)))
+        self.assertFalse(self.jobs())
+        self.now = self.now.replace(day=24, hour=0)
+        await self.act('tick')
         for definition in definitions:
             self.assertEqual((definition['assignees'], definition['assignee']), ([], None))
             job = self.jobs(definition)[0]
             self.assertEqual((job['assignee'], job['assignment_key']), ('b', 'rotation'))
             self.assertEqual(job['due'][:10], '2026-11-24')
         before = deepcopy(self.jobs())
-        self.now += timedelta(days=8)
+        self.now = self.now.replace(month=12, day=1)
         await self.act('tick')
-        self.assertEqual(self.jobs(), before)
+        self.assertEqual([o['status'] for o in self.jobs()[:2]], ['expired', 'expired'])
+        self.assertEqual(len(self.jobs()), len(before) + 2)
+        self.assertEqual({o['due'][:10] for o in self.jobs()[2:]}, {'2026-12-01'})
+        self.assertEqual({o['assignee'] for o in self.jobs()[2:]}, {'a'})
 
     async def test_weekly_anchor_boundary_including_before_anchor(self):
         for day, expected in ((22, 'b'), (23, 'a'), (29, 'a'), (30, 'b')):
@@ -149,14 +155,14 @@ class RotationConditionalTests(unittest.IsolatedAsyncioTestCase):
         await self.edit(definition, rotation=self.rotation(people=['b', 'a']), points=9)
         self.assertEqual(self.jobs(definition), before)
 
-    async def test_rotations_skip_elapsed_backlog_and_expired_once(self):
+    async def test_rotations_skip_elapsed_backlog_but_keep_once(self):
         self.now += timedelta(days=40)
         definition = await self.chore(rotation=self.rotation())
         self.assertEqual(self.jobs(definition)[0]['due'][:10], self.now.date().isoformat())
         expired = await self.chore(rotation=self.rotation(),
             schedule=dict(anchor='2026-11-23', due_time='08:00', once=True))
-        self.assertEqual(self.jobs(expired), [])
-        self.assertIsNone(self.w.data['definitions'][expired['id']]['next_due'])
+        self.assertEqual(len(self.jobs(expired)), 1)
+        self.assertEqual(self.jobs(expired)[0]['status'], 'open')
 
     async def test_rotation_creation_failed_save_restores_counter_and_receipt(self):
         definition = await self.chore(rotation=self.rotation(mode='occurrence'))
@@ -330,10 +336,12 @@ class RotationConditionalTests(unittest.IsolatedAsyncioTestCase):
         second = deepcopy(self.jobs(definition)[-1])
         await self.act('undo_chore_approval', id=first['id'], revision=approved['revision'], parent_id='mom')
         await self.review(first, 'reject')
-        await self.finish(first)
+        self.assertEqual(first['status'], 'expired')
+        with self.assertRaisesRegex(ValueError, 'not_open'):
+            await self.finish(first)
         self.assertEqual(self.jobs(definition)[-1], second)
         self.assertEqual(self.w.data['definitions'][definition['id']]['rotation_counter'], 2)
-        self.assertEqual([c.points for c in self.store.children], [22, 30])
+        self.assertEqual([c.points for c in self.store.children], [20, 30])
 
     async def test_manual_pair_undo_does_not_duplicate_or_hide_return(self):
         outward, returning, out, ret = await self.pair()

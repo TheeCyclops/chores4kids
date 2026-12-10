@@ -1,5 +1,6 @@
 """Rollover regression tests with an in-memory HA storage/clock boundary."""
 import asyncio
+from copy import deepcopy
 import importlib.util
 from pathlib import Path
 import sys
@@ -13,7 +14,20 @@ for name in ('homeassistant', 'homeassistant.core', 'homeassistant.helpers',
              'homeassistant.helpers.storage', 'homeassistant.util', 'homeassistant.util.dt'):
     sys.modules.setdefault(name, types.ModuleType(name))
 sys.modules['homeassistant.core'].HomeAssistant = object
-sys.modules['homeassistant.helpers.storage'].Store = lambda *a: types.SimpleNamespace(async_save=AsyncMock())
+class MemoryStore:
+    """Private backups need a real in-memory readback, not just a save mock."""
+
+    def __init__(self, *args):
+        self.data = None
+
+    async def async_save(self, data):
+        self.data = deepcopy(data)
+
+    async def async_load(self):
+        return deepcopy(self.data)
+
+
+sys.modules['homeassistant.helpers.storage'].Store = MemoryStore
 dt = sys.modules['homeassistant.util.dt']
 dt.now = lambda: datetime(2026, 10, 30, 0, 5, tzinfo=timezone.utc)
 dt.parse_datetime = datetime.fromisoformat
