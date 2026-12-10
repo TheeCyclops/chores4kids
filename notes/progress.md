@@ -1,6 +1,6 @@
 # Chores4Kids progress
 
-2026-12-09 v0.1.21 implementation: calendar replacement/expiry, independent pending
+2026-12-09 v0.1.21 published at `af18a1d`: calendar replacement/expiry, independent pending
 reviews, personal ownership, 15-minute shared takeover and routine grace, and
 fresh upcoming routine runs. Startup makes/readbacks a private backup before a
 one-time count-balanced rotation and provenance-based imported name repair.
@@ -11,6 +11,10 @@ See [release notes](releases/v0.1.21.md) for compatibility and update instructio
 All 227 backend tests and bundled-card desktop/mobile checks pass. Companion
 MagicMirror checks cover compact routines, due/grace transitions and completion
 scroll anchors, plus actual backend import preview/apply/retry using test data.
+The published ZIP's 55 integration files match tested source (manifest semantic
+comparison, text newline normalization); packaging, hassfest, repository
+validation and release automation passed. Companion MagicMirror `e913b7b1` is
+pushed with 392 scoped tests and both existing/new browser flows passing.
 No live HA access, data writes, installation or restart performed.
 
 2026-12-05 v0.1.20 published at `1c01091`: empty image keys now clear the selected picture
