@@ -1,6 +1,6 @@
 # Chores4Kids issues and verification gaps
 
-Updated 2026-12-05. User reports missing assignments recovered after an HA host reboot; exact cause is unconfirmed. Missing validation is not proof of failure.
+Updated 2026-12-13. User reports missing assignments recovered after an HA host reboot; exact cause is unconfirmed. Missing validation is not proof of failure.
 
 | ID | Status / evidence | Verification and acceptance |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Updated 2026-12-05. User reports missing assignments recovered after an HA host 
 | C4K-V02 | Timing/repeat/rollover coverage incomplete despite historical working controls; no current failure reported | Optional confidence pass: create/update defaults and overrides, generated assignments, scheduled-day rollover, timezone boundaries and restart persistence against the source contract |
 | C4K-V03 | Completion/points/rewards working per user handoff; complete regression coverage absent; no current failure reported | Optional confidence pass: exercise configured approval/skip-approval, rejection, purchase, insufficient balance, duplicate requests and persisted accounting with authorized test records |
 | C4K-V04 | Current Home Assistant backup and tested recovery unknown; no destination is available yet | Establish a destination first, then create a secure complete backup and restoration test before server upgrade or storage migration |
+| C4K-V05 | v0.1.21 published 2026-12-09 with lifecycle timing, independent pending reviews, fresh routine runs and first-start backup/repair; local checks and package validation pass, but installed HA/NUC behavior remains unverified | After a separately authorized Marketplace update and HA/MagicMirror restart, verify the running lifecycle metadata, child/shared timing, fresh routine runs, and backup/repair preservation of balances/history; do not infer live acceptance from publication or local tests |
 
 Historical duplicate/manual-copy and uncertain card-source problems were reportedly resolved through HACS adoption. Do not remove active components to replay the old cleanup. Reproduce any new instance first.
 
